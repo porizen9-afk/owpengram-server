@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""RuiGram-only authentication delivery. Run on the same host as the server.
+
+Telegram is used only to deliver our own OTP to a chat which requested an
+internal RuiGram identity. This never asks for Telegram login codes or
+Telegram phone numbers. All secrets are supplied via the environment.
+"""
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import sqlite3
+import time
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+# 555 is not an assigned NANP area code. These identifiers are app-only,
+# not real dialable numbers, and pass the server's canonical phone parser.
+PREFIX = "1555000"
+SLOTS = 10000
+MAX_BODY = 8192
+ID_RE = re.compile(r"[A-Za-z0-9._:-]{1,160}")
+CODE_RE = re.compile(r"[0-9]{4,8}")
+
+
+class Registry:
+    def __init__(self, path):
+        self.path = str(path)
+        # Restrict the directory and database before accepting requests.
+        Path(path).parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        fd = os.open(self.path, os.O_CREAT | os.O_WRONLY, 0o600)
+        os.close(fd)
+        os.chmod(self.path, 0o600)
+        with self.db() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS accounts (
+                    chat_id INTEGER PRIMARY KEY,
+                    phone TEXT NOT NULL UNIQUE
+                );
+                CREATE TABLE IF NOT EXISTS deliveries (
+                    delivery_id TEXT PRIMARY KEY,
+                    created INTEGER NOT NULL,
+                    sent INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS settings (
+                    key TEXT PRIMARY KEY, value INTEGER NOT NULL
+                );
+            """)
+
+    def db(self):
+        return sqlite3.connect(self.path, timeout=10)
+
+    def allocate(self, chat_id):
+        if not isinstance(chat_id, int) or chat_id <= 0:
+            raise ValueError("private chat required")
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            existing = db.execute("SELECT phone FROM accounts WHERE chat_id=?", (chat_id,)).fetchone()
+            if existing:
+                return existing[0]
+            if db.execute("SELECT count(*) FROM accounts").fetchone()[0] >= SLOTS:
+                raise RuntimeError("internal number pool is full")
+            start = secrets.randbelow(SLOTS)
+            for i in range(SLOTS):
+                phone = PREFIX + f"{(start+i)%SLOTS:04d}"
+                cur = db.execute("INSERT OR IGNORE INTO accounts(chat_id,phone) VALUES(?,?)", (chat_id,phone))
+                if cur.rowcount:
+                    return phone
+            raise RuntimeError("internal number pool is full")
+
+    def recipient(self, phone):
+        with self.db() as db:
+            row = db.execute("SELECT chat_id FROM accounts WHERE phone=?", (phone,)).fetchone()
+            return row[0] if row else None
+
+    def begin_delivery(self, delivery_id):
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("DELETE FROM deliveries WHERE created < ?", (int(time.time())-86400,))
+            cur = db.execute("INSERT OR IGNORE INTO deliveries(delivery_id,created) VALUES(?,?)", (delivery_id,int(time.time())))
+            if cur.rowcount:
+                return "new"
+            row = db.execute("SELECT sent FROM deliveries WHERE delivery_id=?", (delivery_id,)).fetchone()
+            return "sent" if row and row[0] else "pending"
+
+    def finish_delivery(self, delivery_id):
+        with self.db() as db:
+            db.execute("UPDATE deliveries SET sent=1 WHERE delivery_id=?", (delivery_id,))
+
+    def offset(self):
+        with self.db() as db:
+            row = db.execute("SELECT value FROM settings WHERE key='offset'").fetchone()
+            return row[0] if row else 0
+
+    def set_offset(self, offset):
+        with self.db() as db:
+            db.execute("INSERT INTO settings(key,value) VALUES('offset',?) ON CONFLICT(key) DO UPDATE SET value=max(value,excluded.value)", (offset,))
+
+
+def verify_signature(secret, timestamp, raw, signature, now=None):
+    if not timestamp or not re.fullmatch(r"[0-9]{1,12}", timestamp):
+        return False
+    if abs((time.time() if now is None else now)-int(timestamp)) > 120:
+        return False
+    expected = "sha256="+hmac.new(secret.encode(), timestamp.encode()+b"."+raw, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature or "")
+
+
+def parse_delivery(raw, header_id, now=None):
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("version") != "1":
+        raise ValueError("bad version")
+    delivery_id = data.get("delivery_id")
+    if not isinstance(delivery_id, str) or not ID_RE.fullmatch(delivery_id) or delivery_id != header_id:
+        raise ValueError("bad delivery id")
+    if data.get("purpose") != "login_sms" or data.get("channel") != "sms":
+        raise ValueError("unsupported operation")
+    recipient = data.get("recipient")
+    if not isinstance(recipient, str) or not re.fullmatch(r"\+?"+PREFIX+r"[0-9]{4}", recipient):
+        raise ValueError("not a RuiGram internal identity")
+    code = data.get("code")
+    if not isinstance(code, str) or not CODE_RE.fullmatch(code):
+        raise ValueError("bad code")
+    expiry = data.get("expires_at")
+    if not isinstance(expiry, int) or expiry <= (time.time() if now is None else now):
+        raise ValueError("expired")
+    return delivery_id, recipient.lstrip("+"), code
+
+
+class Bot:
+    def __init__(self, token):
+        if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+",token):
+            raise ValueError("invalid bot token format")
+        self.base = "https://api.telegram.org/bot"+token+"/"
+
+    def call(self, method, params, timeout=10):
+        body = json.dumps(params).encode()
+        req = urllib.request.Request(self.base+method, data=body,headers={"Content-Type":"application/json"})
+        with urllib.request.urlopen(req,timeout=timeout) as response:
+            result = json.loads(response.read(2*1024*1024))
+        if not result.get("ok"):
+            raise RuntimeError("Telegram API rejected request")
+        return result["result"]
+
+    def send(self, chat_id, text):
+        return self.call("sendMessage",{"chat_id":chat_id,"text":text},timeout=8)
+
+    def poll(self, registry):
+        while True:
+            try:
+                updates = self.call("getUpdates",{"offset":registry.offset(),"timeout":25,"allowed_updates":["message"]},timeout=35)
+                for update in updates:
+                    message = update.get("message", {})
+                    chat = message.get("chat", {})
+                    text = message.get("text", "")
+                    if chat.get("type") == "private" and chat.get("id") == message.get("from", {}).get("id") and text.split(" ",1)[0].split("@",1)[0] in ("/start","/number"):
+                        try:
+                            phone = registry.allocate(chat["id"])
+                            self.send(chat["id"], "Ваш внутренний номер RuiGram: +"+phone+"\nВведите его в RuiGram. Код входа придёт сюда. Это не телефонный номер и не аккаунт Telegram. Никому не сообщайте коды.")
+                        except RuntimeError:
+                            self.send(chat["id"], "Выдача номера сейчас недоступна.")
+                    registry.set_offset(update["update_id"]+1)
+            except Exception:
+                # Exceptions may embed the Bot API URL/token: never print them.
+                time.sleep(3)
+
+
+def handler_class(registry, bot, secret):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def reply(self, status, result):
+            body = json.dumps(result).encode()
+            self.send_response(status)
+            self.send_header("Content-Type","application/json")
+            self.send_header("Cache-Control","no-store")
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path == "/healthz":
+                self.reply(200,{"ok":True})
+            else:
+                self.reply(404,{"ok":False})
+
+        def do_POST(self):
+            if self.path != "/v1/otp/deliveries":
+                self.reply(404,{"accepted":False})
+                return
+            try:
+                self.connection.settimeout(10)
+                size = int(self.headers.get("Content-Length","0"))
+                if not 0 < size <= MAX_BODY:
+                    self.reply(400,{"accepted":False})
+                    return
+                raw = self.rfile.read(size)
+                if not verify_signature(secret,self.headers.get("X-Telesrv-Timestamp"),raw,self.headers.get("X-Telesrv-Signature")):
+                    self.reply(401,{"accepted":False})
+                    return
+                delivery_id, phone, code = parse_delivery(raw,self.headers.get("Idempotency-Key"))
+                chat = registry.recipient(phone)
+                if chat is None:
+                    self.reply(400,{"accepted":False,"error_code":"RECIPIENT_INVALID"})
+                    return
+                state = registry.begin_delivery(delivery_id)
+                if state == "sent":
+                    self.reply(200,{"accepted":True,"message_id":delivery_id})
+                    return
+                if state != "new":
+                    self.reply(409,{"accepted":False,"error_code":"DELIVERY_PENDING"})
+                    return
+                bot.send(chat,"Код входа в RuiGram: "+code+"\nЭто код только RuiGram. Не передавайте его другим.")
+                registry.finish_delivery(delivery_id)
+                self.reply(200,{"accepted":True,"message_id":delivery_id})
+            except (ValueError,TypeError,KeyError):
+                self.reply(400,{"accepted":False,"error_code":"INVALID_REQUEST"})
+            except Exception:
+                self.reply(503,{"accepted":False,"error_code":"DELIVERY_UNAVAILABLE"})
+    return Handler
+
+
+def main():
+    os.umask(0o077)
+    secret = os.environ.get("TELESRV_OTP_WEBHOOK_SECRET","")
+    if len(secret) < 32:
+        raise SystemExit("Set TELESRV_OTP_WEBHOOK_SECRET (at least 32 characters)")
+    bot = Bot(os.environ.get("RUIGRAM_TELEGRAM_BOT_TOKEN",""))
+    registry = Registry(os.environ.get("RUIGRAM_AUTH_DB","data/ruigram-auth/accounts.sqlite3"))
+    port = int(os.environ.get("RUIGRAM_AUTH_PORT","2760"))
+    Thread(target=bot.poll,args=(registry,),daemon=True).start()
+    # Never bind publicly: only the local MTProto server can call delivery.
+    ThreadingHTTPServer(("127.0.0.1",port),handler_class(registry,bot,secret)).serve_forever()
+
+
+if __name__ == "__main__":
+    main()
