@@ -28,6 +28,8 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Validate authentication bot
+        run: python3 -m unittest discover -s tools -p 'test_ruigram_auth_bot.py'
       - name: Validate server packages
         run: go test ./internal/config ./internal/app/giftpack ./internal/app/stargifts ./cmd/telesrv-admin
       - name: Build server and admin
