@@ -77,6 +77,33 @@ def art(kind,main,accent,variant=0):
         p=[path([[148,205],[125,101],[227,164]],main),path([[364,205],[387,101],[285,164]],main),path([[159,177],[149,137],[200,168]],accent),path([[353,177],[363,137],[312,168]],accent),ellipse(256,275,252,223,main),ellipse(210,257,35,43,dark),ellipse(302,257,35,43,dark),ellipse(199,247,11,11,shine),ellipse(291,247,11,11,shine),path([[240,293],[272,293],[256,310]],accent),ellipse(180,303,38,19,accent),ellipse(332,303,38,19,accent),rect(256,384,132,22,11,accent),ellipse(256,402,32,32,light)]
     elif kind=="trophy":
         p=[ellipse(151,222,110,117,accent),ellipse(361,222,110,117,accent),ellipse(151,222,68,72,light),ellipse(361,222,68,72,light),path([[159,150],[353,150],[335,266],[292,316],[220,316],[177,266]],main),rect(256,334,30,82,8,accent),rect(256,385,146,34,10,main),rect(256,410,191,32,8,dark),star(256,223,49,light)]
+
+    elif kind=="balloon":
+        p=[path([[256,297],[275,366],[245,418],[266,449],[253,455],[228,419],[259,365],[243,300]],dark),ellipse(256,210,220,246,main),ellipse(213,152,45,73,accent),path([[256,326],[235,348],[277,348]],main),star(362,125,24,light,4)]
+    elif kind=="planet":
+        p=[ellipse(256,260,280,280,main),ellipse(211,194,61,44,accent),ellipse(295,302,78,52,accent),path([[75,300],[103,263],[194,214],[328,194],[425,206],[445,240],[412,280],[337,317],[209,341],[107,336],[75,300],[113,302],[211,315],[332,289],[403,250],[414,232],[334,224],[205,242],[116,289]],light),star(407,105,30,accent,4),star(104,391,21,light,4)]
+    elif kind=="cup":
+        p=[ellipse(256,402,310,40,accent),ellipse(360,270,120,115,main),ellipse(360,270,72,65,light),rect(229,286,210,185,48,main),ellipse(229,194,210,56,accent),ellipse(229,194,174,38,"#805445"),heart(229,281,85,light),rect(208,125,13,64,6,accent),rect(254,102,13,70,6,accent)]
+    elif kind=="book":
+        p=[rect(256,271,286,265,24,main),rect(256,266,259,232,18,accent),rect(188,260,116,209,12,light),rect(324,260,116,209,12,light),rect(256,262,12,225,5,main),path([[315,155],[349,155],[349,234],[332,219],[315,234]],main)]
+        for y in (215,251,287,323):
+            p += [rect(188,y,73,8,4,accent),rect(324,y,73,8,4,accent)]
+    elif kind=="cloud":
+        p=[ellipse(256,300,292,125,main),ellipse(164,270,118,123,main),ellipse(249,231,165,165,main),ellipse(338,271,126,126,main),ellipse(213,278,15,20,dark),ellipse(299,278,15,20,dark),ellipse(190,302,33,16,accent),ellipse(322,302,33,16,accent),heart(256,306,30,accent),star(377,146,34,light,4),star(137,165,22,light,4)]
+    elif kind=="sun":
+        p=[star(256,256,180,accent,12),ellipse(256,256,240,240,main),ellipse(214,246,17,25,dark),ellipse(298,246,17,25,dark),ellipse(199,279,38,17,accent),ellipse(313,279,38,17,accent),heart(256,280,41,light),star(320,162,28,light,4)]
+    elif kind=="leaf":
+        p=[path([[124,357],[135,250],[200,152],[355,99],[378,237],[343,324],[261,380],[124,357]],main),path([[125,357],[190,269],[265,194],[355,99],[307,220],[220,306],[125,357]],accent),path([[135,374],[174,331],[184,343],[148,388]],dark),star(385,150,29,light,4)]
+    elif kind=="umbrella":
+        p=[rect(256,316,15,170,7,dark),ellipse(279,391,61,58,dark),ellipse(279,384,32,28,light),path([[101,245],[122,190],[178,142],[256,124],[334,142],[390,190],[411,245],[359,230],[308,245],[256,230],[204,245],[153,230]],main),path([[256,124],[204,166],[178,237],[204,245],[256,230],[308,245],[334,237],[308,166]],accent),ellipse(256,112,23,23,dark)]
+    elif kind=="panda":
+        p=[ellipse(155,162,99,99,dark),ellipse(357,162,99,99,dark),ellipse(256,267,269,232,light),ellipse(204,243,76,88,dark),ellipse(308,243,76,88,dark),ellipse(204,237,22,29,shine),ellipse(308,237,22,29,shine),ellipse(256,282,32,23,dark),heart(256,323,44,accent),ellipse(174,292,38,18,accent),ellipse(338,292,38,18,accent)]
+    elif kind=="butterfly":
+        p=[ellipse(173,209,151,145,main),ellipse(339,209,151,145,main),ellipse(185,308,113,119,accent),ellipse(327,308,113,119,accent),ellipse(176,207,69,69,light),ellipse(336,207,69,69,light),ellipse(256,258,37,177,dark),ellipse(256,168,45,45,dark),path([[251,165],[205,112],[215,104],[260,157]],dark),path([[261,165],[307,112],[297,104],[252,157]],dark)]
+    elif kind=="snowman":
+        p=[ellipse(256,345,222,184,light),ellipse(256,209,179,164,light),rect(256,139,145,25,5,main),rect(256,105,91,67,12,main),rect(256,131,91,17,3,accent),ellipse(223,204,18,22,dark),ellipse(289,204,18,22,dark),path([[252,225],[252,250],[315,236]],"#F59A48"),rect(256,273,169,32,12,accent),rect(312,307,37,77,8,accent),ellipse(256,330,21,21,main),ellipse(256,375,21,21,main)]
+    elif kind=="music":
+        p=[ellipse(176,349,112,82,main),ellipse(327,310,112,82,main),rect(223,244,20,211,8,main),rect(374,209,20,211,8,main),path([[213,145],[384,104],[384,158],[213,200]],accent),star(139,141,33,light,4),star(403,369,29,accent,4)]
     else:
         raise ValueError(kind)
     if variant:
@@ -109,6 +136,19 @@ ITEMS=[
     ("moon","Lunar Charm",75,"#95A4CB","#C6D0EE",6000),
     ("cat","Cloud Cat",50,"#A6A1C9","#E4B7D0",8000),
     ("trophy","Victory Cup",150,"#E0A944","#F7D88D",2500),
+    ("balloon","Wish Balloon",15,"#E9799E","#F9C3D7",0),
+    ("planet","Ringed Planet",25,"#8479CA","#B9AEED",0),
+    ("cup","Cozy Cocoa",25,"#B77A58","#E7BD9F",0),
+    ("book","Story Book",25,"#657FC2","#A8B9E6",0),
+    ("cloud","Dream Cloud",15,"#C5DDF5","#F2B6D7",0),
+    ("sun","Morning Sun",15,"#F3BF54","#F9DB8E",0),
+    ("leaf","Spring Leaf",15,"#54A885","#91D3AA",0),
+    ("umbrella","Rainy Day",25,"#6C9AC7","#AAD7E7",0),
+    ("panda","Bamboo Panda",25,"#58617B","#E8A6B6",0),
+    ("butterfly","Meadow Wings",25,"#A27AC6","#D9A6E5",0),
+    ("snowman","Snow Friend",25,"#6786B6","#D885A0",0),
+    ("music","Melody Notes",15,"#7477C4","#B6A9E9",0),
+
 ]
 BACKDROPS=[
     {"name":"Ocean","center":"#5998D4","edge":"#245489","pattern":"#173B69","text":"#FFFFFF","permille":500},
