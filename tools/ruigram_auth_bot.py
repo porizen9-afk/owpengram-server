@@ -16,13 +16,15 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
+from threading import BoundedSemaphore, Thread
 
 # 555 is not an assigned NANP area code. These identifiers are app-only,
 # not real dialable numbers, and pass the server's canonical phone parser.
 PREFIX = "1555000"
 SLOTS = 10000
 MAX_BODY = 8192
+MAX_HTTP_WORKERS = 16
+HTTP_SOCKET_TIMEOUT = 10
 ID_RE = re.compile(r"[A-Za-z0-9._:-]{1,160}")
 CODE_RE = re.compile(r"[0-9]{4,8}")
 
@@ -169,6 +171,39 @@ class Bot:
                 time.sleep(3)
 
 
+class BoundedHTTPServer(ThreadingHTTPServer):
+    """Loopback delivery server with a bounded worker pool and early timeout."""
+    request_queue_size = 32
+    daemon_threads = True
+
+    def __init__(self, address, handler, max_workers=MAX_HTTP_WORKERS):
+        if max_workers < 1:
+            raise ValueError("max_workers must be positive")
+        self._workers = BoundedSemaphore(max_workers)
+        super().__init__(address, handler)
+
+    def get_request(self):
+        conn, address = super().get_request()
+        conn.settimeout(HTTP_SOCKET_TIMEOUT)
+        return conn, address
+
+    def process_request(self, request, client_address):
+        if not self._workers.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._workers.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._workers.release()
+
+
 def handler_class(registry, bot, secret):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -194,12 +229,18 @@ def handler_class(registry, bot, secret):
                 self.reply(404,{"accepted":False})
                 return
             try:
-                self.connection.settimeout(10)
-                size = int(self.headers.get("Content-Length","0"))
+                lengths = self.headers.get_all("Content-Length", [])
+                if len(lengths) != 1 or self.headers.get("Transfer-Encoding") is not None or not re.fullmatch(r"[0-9]{1,5}", lengths[0]):
+                    self.reply(400,{"accepted":False})
+                    return
+                size = int(lengths[0])
                 if not 0 < size <= MAX_BODY:
                     self.reply(400,{"accepted":False})
                     return
                 raw = self.rfile.read(size)
+                if len(raw) != size:
+                    self.reply(400,{"accepted":False})
+                    return
                 if not verify_signature(secret,self.headers.get("X-Telesrv-Timestamp"),raw,self.headers.get("X-Telesrv-Signature")):
                     self.reply(401,{"accepted":False})
                     return
@@ -235,7 +276,8 @@ def main():
     port = int(os.environ.get("RUIGRAM_AUTH_PORT","2760"))
     Thread(target=bot.poll,args=(registry,),daemon=True).start()
     # Never bind publicly: only the local MTProto server can call delivery.
-    ThreadingHTTPServer(("127.0.0.1",port),handler_class(registry,bot,secret)).serve_forever()
+    with BoundedHTTPServer(("127.0.0.1",port),handler_class(registry,bot,secret)) as server:
+        server.serve_forever()
 
 
 if __name__ == "__main__":
