@@ -89,17 +89,50 @@ function RemoteAnimation({ giftID, attribute }: { giftID: string; attribute: Sta
   return <AnimationPreview data={data} compact />;
 }
 
+// Match the backend's compressed and decoded animation limits. Reject oversized
+// uploads before reading or inflating them in the operator's browser.
+const MAX_TGS_BYTES = 512 * 1024;
+const MAX_LOTTIE_BYTES = 4 * 1024 * 1024;
+
 async function parseAnimationFile(file: File): Promise<AnimationData> {
+  if (file.size === 0 || file.size > MAX_LOTTIE_BYTES) throw new Error("Animation exceeds the 4 MiB limit or is empty");
   const bytes = new Uint8Array(await file.arrayBuffer());
   let raw: Uint8Array = bytes;
   if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    if (bytes.length > MAX_TGS_BYTES) throw new Error("TGS exceeds the 512 KiB limit");
     if (!("DecompressionStream" in window)) throw new Error("This browser cannot preview TGS files");
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    raw = new Uint8Array(await new Response(stream).arrayBuffer());
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_LOTTIE_BYTES) {
+          await reader.cancel();
+          throw new Error("Decoded animation exceeds the 4 MiB limit");
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    raw = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      raw.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
   }
   const parsed: unknown = JSON.parse(new TextDecoder().decode(raw));
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid Lottie JSON");
-  return parsed as AnimationData;
+  const data = parsed as AnimationData;
+  if (data.w !== 512 || data.h !== 512 || !Array.isArray(data.layers) || !data.layers.length) {
+    throw new Error("Expected a 512 × 512 animation containing layers");
+  }
+  // The backend independently validates the complete upload before publishing.
+  return data;
 }
 
 const colorNumber = (value: string) => Number.parseInt(value.replace("#", ""), 16);
@@ -167,11 +200,17 @@ export function GiftCollectiblesModal({ gift, onClose, onPublished }: { gift: St
   async function chooseFile(kind: "models" | "patterns", row: AnimatedDraft, file: File | null) {
     updateAnimated(kind, row.key, { file, animation: null, fileError: "" });
     if (!file) return;
+    const setter = kind === "models" ? setModels : setPatterns;
+    // Ignore results from earlier asynchronous previews if a different file was selected.
+    const apply = (patch: Partial<AnimatedDraft>) => {
+      setter((rows) => rows.map((value) =>
+        value.key === row.key && value.file === file ? { ...value, ...patch } : value));
+    };
     try {
       const animation = await parseAnimationFile(file);
-      updateAnimated(kind, row.key, { animation, fileError: "" });
+      apply({ animation, fileError: "" });
     } catch (err) {
-      updateAnimated(kind, row.key, { animation: null, fileError: errorMessage(err) });
+      apply({ animation: null, fileError: errorMessage(err) });
     }
   }
 
