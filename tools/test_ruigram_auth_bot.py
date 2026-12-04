@@ -5,9 +5,13 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from email.message import Message
+from io import BytesIO
 
-from ruigram_auth_bot import PREFIX, Registry, parse_delivery, verify_signature
+from ruigram_auth_bot import (PREFIX, Registry, parse_delivery, verify_signature,
+                              BoundedHTTPServer, HTTP_SOCKET_TIMEOUT, handler_class)
 
 
 class AuthTests(unittest.TestCase):
@@ -56,6 +60,49 @@ class AuthTests(unittest.TestCase):
         data["purpose"]="change_phone"
         with self.assertRaises(ValueError): parse_delivery(raw(),"otp-abc",now=1000)
 
+
+
+    def test_worker_limit_and_release(self):
+        with BoundedHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler, max_workers=1) as server:
+            first, second = Mock(), Mock()
+            with patch.object(ThreadingHTTPServer, "process_request") as start, patch.object(server, "shutdown_request") as close:
+                server.process_request(first, ("127.0.0.1", 1))
+                server.process_request(second, ("127.0.0.1", 2))
+                start.assert_called_once_with(first, ("127.0.0.1", 1))
+                close.assert_called_once_with(second)
+                with patch.object(ThreadingHTTPServer, "process_request_thread"):
+                    server.process_request_thread(first, ("127.0.0.1", 1))
+                server.process_request(second, ("127.0.0.1", 2))
+                self.assertEqual(start.call_count, 2)
+
+    def test_timeout_applied_before_http_parsing(self):
+        with BoundedHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler) as server:
+            conn = Mock()
+            with patch.object(ThreadingHTTPServer, "get_request", return_value=(conn, ("127.0.0.1", 1))):
+                self.assertIs(server.get_request()[0], conn)
+                conn.settimeout.assert_called_once_with(HTTP_SOCKET_TIMEOUT)
+
+    def test_invalid_framing_rejected_before_delivery(self):
+        registry, bot = Mock(), Mock()
+        cls = handler_class(registry, bot, "test-secret")
+        for headers, body in [
+            ([("Content-Length", "1"), ("Content-Length", "1")], b"x"),
+            ([("Content-Length", "1"), ("Transfer-Encoding", "chunked")], b"x"),
+            ([("Content-Length", "8193")], b""),
+            ([("Content-Length", "2")], b"x"),
+        ]:
+            with self.subTest(headers=headers):
+                handler = object.__new__(cls)
+                handler.path = "/v1/otp/deliveries"
+                handler.headers = Message()
+                for key, value in headers:
+                    handler.headers[key] = value
+                handler.rfile = BytesIO(body)
+                handler.reply = Mock()
+                handler.do_POST()
+                handler.reply.assert_called_once_with(400, {"accepted": False})
+        registry.recipient.assert_not_called()
+        bot.send.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()
