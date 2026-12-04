@@ -2,6 +2,7 @@ import { ArrowsRotateRight, ChevronLeft, ChevronRight, Magnifier, Smartphone } f
 import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import { Avatar } from "../components/Avatar";
+import { RuiGramBulkGrants } from "../components/RuiGramBulkGrants";
 import { DataTable, FilterChip, type Column } from "../components/DataTable";
 import { Alert, Badge, Metric, PageFrame } from "../components/ui";
 import { ScamFakeBadges } from "../components/flags";
@@ -191,6 +192,7 @@ export function AccountsPage({ navigate }: { navigate: Navigate }) {
         <Metric label={"Accounts"} value={stats ? stats.total.toLocaleString() : "…"} loading={!stats} />
         <Metric label={"Online now"} value={stats ? stats.online.toLocaleString() : "…"} tone="good" loading={!stats} />
       </div>
+      <RuiGramBulkGrants pageIDs={rows.map(row => row.ID)} onDone={() => { void loadFresh(); void loadStats(); }} />
       <div className="list-controls">
         <label className="searchbox">
           <Magnifier />
