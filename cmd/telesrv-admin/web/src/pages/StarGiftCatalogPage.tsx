@@ -9,6 +9,7 @@ import { formatDate } from "../lib/format";
 import type { CommandResult, StarGiftCatalogRow } from "../types";
 import { GiftPacks } from "./GiftPacks";
 import { GiftCollectiblesModal } from "./GiftCollectiblesModal";
+import { TelegramGiftReference } from "./TelegramGiftReference";
 
 type GiftPageSize = 10 | 20 | 50 | 100 | "all";
 
@@ -70,7 +71,7 @@ export function LottiePreview({ giftID, revision, compact = false }: { giftID: s
 // pool, and its storefront visibility/order. Auction and craft authoring are
 // a separate, much larger use case this deliberately does not cover -- see
 // internal/admin.StarGiftCatalogService's doc comment.
-type CatalogTab = "catalog" | "import";
+type CatalogTab = "catalog" | "import" | "reference";
 
 export function StarGiftCatalogPage() {
   const [tab, setTab] = useState<CatalogTab>("catalog");
@@ -290,7 +291,11 @@ export function StarGiftCatalogPage() {
         <button className={tab === "import" ? "active" : ""} type="button" aria-pressed={tab === "import"} onClick={() => setTab("import")}>
           <PackagePlus size={15} /> {"Gift packs"}
         </button>
+        <button className={tab === "reference" ? "active" : ""} type="button" aria-pressed={tab === "reference"} onClick={() => setTab("reference")}>
+          {"Telegram reference"}
+        </button>
       </nav>
+      {tab === "reference" && <TelegramGiftReference />}
       {tab === "catalog" && <>
       <div className="metric-row gift-metrics">
         <Metric label={"Catalog entries"} value={String(gifts.length)} />
