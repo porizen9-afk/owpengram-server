@@ -104,6 +104,7 @@ func (s *server) routes() http.Handler {
 	mux.Handle("GET /api/gift-packs/{pack_id}/animations/{slug}", s.scopedRoute(permissionStarGiftsRead, http.HandlerFunc(s.handleGiftPackAnimationAPI)))
 	mux.Handle("GET /api/accounts", s.scopedRoute(permissionAccountsRead, http.HandlerFunc(s.handleAccountsAPI)))
 	mux.Handle("GET /api/accounts/stats", s.scopedRoute(permissionAccountsRead, http.HandlerFunc(s.handleAccountsStatsAPI)))
+	mux.Handle("GET /api/accounts/ruigram-grant-targets", s.scopedRoute(permissionPremiumManage, http.HandlerFunc(s.handleRuiGramGrantTargetsAPI)))
 	mux.Handle("GET /api/accounts/shared-devices", s.scopedRoute(permissionAccountsRead, http.HandlerFunc(s.handleSharedDeviceGroupsAPI)))
 	mux.Handle("GET /api/broadcasts", s.scopedRoute(permissionBroadcastsRead, http.HandlerFunc(s.handleBroadcastsAPI)))
 	mux.Handle("GET /api/accounts/{id}", s.scopedRoute(permissionAccountsRead, http.HandlerFunc(s.handleAccountDetailAPI)))
