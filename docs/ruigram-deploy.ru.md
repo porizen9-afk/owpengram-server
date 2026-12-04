@@ -31,6 +31,40 @@ TELESRV_LISTEN=127.0.0.1:2398. Development-режим допускается и�
 для закрытого теста с тестовыми данными. Не проксируйте его в Интернет.
 В примере включена проверка TELESRV_RUIGRAM_REQUIRE_SAFE_AUTH=true.
 
+## Профиль закрытого теста на VPS с 4 ГБ ОЗУ
+
+Это консервативные начальные параметры для небольшой группы тестовых пользователей,
+а не проверенная производственная ёмкость. После измерения RAM, CPU и диска
+их можно пересмотреть. Применяйте значения в существующем .env (не заменяйте
+остальные настройки, секреты и ключи).
+
+```dotenv
+TELESRV_MTPROTO_MAX_CONNECTIONS=128
+TELESRV_MTPROTO_MAX_CONNECTIONS_PER_IP=16
+TELESRV_MTPROTO_MAX_CONCURRENT_HANDSHAKES=8
+TELESRV_MTPROTO_RPC_MAX_INFLIGHT=8
+TELESRV_MTPROTO_RPC_QUEUE_SIZE=16
+TELESRV_MTPROTO_RPC_GLOBAL_WORKERS=16
+TELESRV_MTPROTO_RPC_GLOBAL_MAX_TASKS=512
+TELESRV_MTPROTO_RPC_GLOBAL_MAX_BYTES=67108864
+TELESRV_MTPROTO_INBOUND_FRAME_GLOBAL_MAX_BYTES=67108864
+TELESRV_MTPROTO_OUTBOUND_TRACKED_GLOBAL_MAX_BYTES=67108864
+TELESRV_MTPROTO_OUTBOUND_WRITE_GLOBAL_MAX_BYTES=67108864
+TELESRV_UPLOAD_INFLIGHT_MAX_BYTES=134217728
+TELESRV_STORAGE_MAX_TOTAL_BYTES=10737418240
+TELESRV_STORAGE_MAX_UPLOAD_FILE_BYTES=33554432
+```
+
+Сначала проверяйте работу на локальном слушателе и с тестовыми данными.
+Для NAT-хостинга уточните наличие разрешённого входящего TCP-порта и
+совместимость внешнего порта с объявляемым адресом MTProto. Обычный
+HTTP reverse proxy сам по себе не проксирует сырой MTProto TCP.
+Голосовые и видеозвонки требуют отдельной проверки UDP/TURN.
+Не открывайте админку, PostgreSQL и доставку OTP в интернет.
+Лимиты приложения не заменяют сетевую защиту от DDoS.
+Не проводите нагрузочные проверки на чужих или общих серверах
+без разрешения провайдера.
+
 ## Каталог и права владельца
 
 1. Подготовьте ZIP-набор подарков с разрешёнными к использованию анимациями, моделями, фонами и символами.
