@@ -32,6 +32,8 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_ruigram_auth_bot.py'
       - name: Validate server packages
         run: go test ./internal/config ./internal/app/giftpack ./internal/app/stargifts ./cmd/telesrv-admin
+      - name: Regression tests for transport admission and resource budgets
+        run: go test ./internal/mtprotoedge -run 'Test.*(Admission|FrameBudget|Handshake|Structural|Capacity|Container)' -count=1
       - name: Build server and admin
         run: |
           mkdir -p bin
