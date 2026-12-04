@@ -1,0 +1,35 @@
+name: RuiGram reference gift catalog
+on:
+  push:
+    branches: [ruigram-development]
+    paths:
+      - '.github/workflows/ruigram-gifts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: owpengram/owpengram-giftpacks
+          ref: ce1803af1b7d8dc869926022373c2bf30e69f382
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Validate and export reference gifts
+        run: |
+          go test ./...
+          go run ./cmd/giftpack-export -o dist/packs
+          ls -lh dist/packs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-reference-gift-packs
+          path: |
+            dist/packs/*.zip
+            LICENSE
+          if-no-files-found: error
