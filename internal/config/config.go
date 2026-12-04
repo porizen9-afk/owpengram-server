@@ -1405,6 +1405,9 @@ func Load() (Config, error) {
 	if err := validateLoginEmailConfig(cfg); err != nil {
 		return Config{}, err
 	}
+	if envBoolOr("TELESRV_RUIGRAM_REQUIRE_SAFE_AUTH", false) && cfg.PhoneCodeDeliveryProvider == "development" && !isLoopbackHostPort(cfg.ListenAddr) {
+		return Config{}, fmt.Errorf("RuiGram: development login codes require a loopback listener; configure authenticated OTP delivery before public use")
+	}
 	if err := validateRPCExecutionConfig(cfg); err != nil {
 		return Config{}, err
 	}
