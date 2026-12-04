@@ -1,0 +1,30 @@
+name: RuiGram server validation
+on:
+  push:
+    branches: [ruigram-development]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Validate server packages
+        run: go test ./internal/config ./internal/app/giftpack ./internal/app/stargifts
+      - name: Build server and admin
+        run: |
+          mkdir -p bin
+          go build -o bin/owpengram-ctl ./cmd/owpengram-ctl
+          go build -o bin/owpengram-server ./cmd/telesrv
+          go build -o bin/owpengram-admin-panel ./cmd/telesrv-admin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-server-linux
+          path: bin/
+          if-no-files-found: error
