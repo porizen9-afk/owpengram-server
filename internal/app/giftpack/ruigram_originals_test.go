@@ -19,7 +19,7 @@ func TestRuiGramOriginalsImport(t *testing.T) {
     if err != nil { t.Fatal(err) }
     m, err := ParseManifest(raw)
     if err != nil { t.Fatal(err) }
-    if len(m.Gifts) != 12 { t.Fatalf("got %d gifts, want 12", len(m.Gifts)) }
+    if len(m.Gifts) != 24 { t.Fatalf("got %d gifts, want 24", len(m.Gifts)) }
     svc := newTestService(t)
     ctx := context.Background()
     result, err := Import(ctx, svc, m, resolver, ImportOptions{})
@@ -39,7 +39,7 @@ func TestRuiGramOriginalsImport(t *testing.T) {
     if upgraded != 8 { t.Fatalf("got %d collectible pools, want 8", upgraded) }
     again, err := Import(ctx, svc, m, resolver, ImportOptions{})
     if err != nil { t.Fatal(err) }
-    if len(again.Gifts) != 12 { t.Fatalf("second import got %d entries", len(again.Gifts)) }
+    if len(again.Gifts) != 24 { t.Fatalf("second import got %d entries", len(again.Gifts)) }
     catalog, err := svc.Catalog(ctx)
-    if err != nil || len(catalog) != 12 { t.Fatalf("reimport catalog len=%d error=%v", len(catalog), err) }
+    if err != nil || len(catalog) != 24 { t.Fatalf("reimport catalog len=%d error=%v", len(catalog), err) }
 }
