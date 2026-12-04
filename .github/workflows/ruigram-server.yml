@@ -45,3 +45,19 @@ jobs:
           name: RuiGram-server-linux
           path: bin/
           if-no-files-found: error
+      - name: Package Linux x64 VPS distribution
+        run: |
+          bash scripts/build-release.sh --platform linux/amd64 --version ruigram-test --skip-web-build --skip-pgcache --out-dir dist
+          archive=dist/owpengram-server-ruigram-test-linux-amd64.tar.gz
+          tar -tzf "$archive" > dist/archive-contents.txt
+          for member in start.sh .env.example LICENSE owpengram-ctl bin/owpengram-server bin/owpengram-admin-panel tools/ruigram_auth_bot.py docs/ruigram-deploy.ru.md; do
+            grep -Fx "owpengram-server-ruigram-test-linux-amd64/$member" dist/archive-contents.txt
+          done
+          (cd dist && sha256sum "$(basename "$archive")" > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-VPS-linux-amd64
+          path: |
+            dist/owpengram-server-ruigram-test-linux-amd64.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
