@@ -1,12 +1,12 @@
 name: RuiGram server validation
 on:
   push:
-    branches: [ruigram-development]
+    branches: [ruigram-development, ruigram/gift-preview-fixes]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: ruigram-server-build
+  group: ruigram-server-build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -28,6 +30,8 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Check embedded Web client is present
+        run: test -s internal/webclient/dist/index.html
       - name: Validate authentication bot
         run: python3 -m unittest discover -s tools -p 'test_ruigram_auth_bot.py'
       - name: Validate server packages
