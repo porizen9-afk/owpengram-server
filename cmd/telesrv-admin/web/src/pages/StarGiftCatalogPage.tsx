@@ -335,7 +335,7 @@ export function StarGiftCatalogPage() {
       </div>}
       <div className="table-wrap gift-table-wrap">
         <table className="data-table gift-table">
-          <thead><tr><th className="gift-select-col"><input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAllVisible} aria-label={"Select all visible gifts"} /></th><th>{"Animation file"}</th><th>{"ID / Revision"}</th><th>{"Display title"}</th><th>{"Price / Conversion"}</th><th>{"Source"}</th><th>{"Received gifts"}</th><th>{"Status"}</th><th>{"Updated"}</th><th>{"Actions"}</th></tr></thead>
+          <thead><tr><th className="gift-select-col"><input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAllVisible} aria-label={"Select all visible gifts"} /></th><th>{"Animation file"}</th><th>{"ID / Revision"}</th><th>{"Display title"}</th><th>{"Price / Conversion"}</th><th>{"Source"}</th><th>{"Received gifts"}</th><th>{"Remaining / total supply"}</th><th>{"Status"}</th><th>{"Updated"}</th><th>{"Actions"}</th></tr></thead>
           <tbody>
             {pagedGifts.map((gift) => (
               <tr className={gift.Enabled ? "" : "gift-row-disabled"} key={gift.GiftID}>
@@ -346,12 +346,13 @@ export function StarGiftCatalogPage() {
                 <td><strong className="gift-table-price">⭐ {gift.Stars}</strong><span className="gift-convert-price">→ {gift.ConvertStars}</span></td>
                 <td><Badge>{gift.SourceFormat}</Badge><span className="gift-source-size">{gift.Width}×{gift.Height}</span></td>
                 <td>{gift.ReceivedCount}</td>
+                <td>{gift.Limited ? `${gift.AvailabilityRemains} / ${gift.AvailabilityTotal}` : "Unlimited"}{gift.SoldOut && <span className="gift-source-size">Sold out</span>}{gift.Auction && <span className="gift-source-size">Auction</span>}</td>
                 <td><Badge tone={gift.Enabled ? "good" : "neutral"}>{gift.Enabled ? "Enabled" : "Disabled"}</Badge></td>
                 <td>{formatDate(gift.UpdatedAt)}</td>
                 <td><div className="gift-table-actions"><button className="btn compact-btn collectible-button" type="button" onClick={() => setCollectibleGift(gift)}><Gem size={13} />{"Attribute pool"}</button><button className="btn compact-btn" type="button" onClick={() => startRevision(gift)}>{"New revision"}</button><ActionButton compact tone="neutral" label={gift.Enabled ? "Disable" : "Enable"} path="/api/actions/set-star-gift-catalog-enabled" payload={() => ({ gift_id: gift.GiftID, enabled: !gift.Enabled })} onDone={() => void load()} /></div></td>
               </tr>
             ))}
-            {pagedGifts.length === 0 && <EmptyRow colSpan={10} />}
+            {pagedGifts.length === 0 && <EmptyRow colSpan={11} />}
           </tbody>
         </table>
       </div>
