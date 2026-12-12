@@ -79,6 +79,7 @@ function RemoteAnimation({ giftID, attribute }: { giftID: string; attribute: Sta
   useEffect(() => {
     let cancelled = false;
     setFailed(false);
+    setData(null);
     api.giftCollectibleAnimation(giftID, attribute.kind as "model" | "pattern", attribute.id)
       .then((value) => { if (!cancelled) setData(value); })
       .catch(() => { if (!cancelled) setFailed(true); });
