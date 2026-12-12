@@ -1,0 +1,35 @@
+name: RuiGram server development checks
+on:
+  push:
+    branches: ['ruigram/integration']
+    paths: ['.github/workflows/ruigram-server.yml', '**.go', 'go.mod', 'go.sum', 'deploy/**', '.env.example']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Validate gift packs and configuration
+        run: go test ./internal/app/giftpack ./internal/app/stargifts ./internal/config
+      - name: Compile server
+        run: |
+          mkdir -p dist
+          go build -trimpath -o dist/telesrv ./cmd/telesrv
+          go build -trimpath -o dist/telesrv-admin ./cmd/telesrv-admin
+          go build -trimpath -o dist/owpengram-ctl ./cmd/owpengram-ctl
+          (cd dist && sha256sum telesrv telesrv-admin owpengram-ctl > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-Linux-server-dev
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
