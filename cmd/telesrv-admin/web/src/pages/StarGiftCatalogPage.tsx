@@ -31,6 +31,8 @@ export function LottiePreview({ giftID, revision, compact = false }: { giftID: s
 
   useEffect(() => {
     let cancelled = false;
+    setError("");
+    setPlaying(true);
     api.giftAnimation(giftID).then((data) => {
       if (cancelled || !host.current) return;
       animation.current?.destroy();
@@ -41,7 +43,7 @@ export function LottiePreview({ giftID, revision, compact = false }: { giftID: s
         autoplay: true,
         animationData: structuredClone(data)
       });
-    }).catch((err) => setError(errorMessage(err)));
+    }).catch((err) => { if (!cancelled) setError(errorMessage(err)); });
     return () => {
       cancelled = true;
       animation.current?.destroy();
@@ -58,7 +60,8 @@ export function LottiePreview({ giftID, revision, compact = false }: { giftID: s
 
   return (
     <div className={`gift-animation-shell ${compact ? "compact" : ""}`}>
-      <div className="gift-animation" ref={host}>{error && <span>{error}</span>}</div>
+      <div className="gift-animation" ref={host} />
+      {error && <span role="alert">{error}</span>}
       <button className="gift-play" type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
         {playing ? <Pause size={14} /> : <Play size={14} />}
       </button>
