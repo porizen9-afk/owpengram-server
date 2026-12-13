@@ -2,6 +2,24 @@
 
 Общая ветка работы в трёх репозиториях — `ruigram/continuation`. Основные ветки не менялись. Здесь ведётся общий журнал.
 
+## Текущее состояние
+
+Закрытая тестовая версия. Код сервера и админки в 5085c728, Android в 0199e18a, Windows Web Desktop в 59a0a035d. Последующие коммиты сервера дополняют CI и документацию. Адрес VPS владельца и действующий токен доставки не настраивались.
+
+| Компонент | Сборка и результаты |
+|---|---|
+| Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-server/actions/runs/49068907807/artifacts/16658193934) · [запуск Android 15](https://github.com/porizen9-afk/owpengram-server/actions/runs/49098107883/artifacts/16669601447). Проверены подпись, установка, холодный старт и снимок первого экрана. Временный ключ. |
+| Windows x64 | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49071271492/artifacts/16658056845). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. [Нативный Qt](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49095552583) собирается отдельно. |
+| Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610/artifacts/16669149595) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610/artifacts/16669865769). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
+| Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610/artifacts/16669910464). Версия на сервере проверена с двумя сеансами Chromium. |
+| Проверки | [GitHub Actions](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610) успешно завершены. Локально 85 пакетов Go с тестами, отдельно 496 тестов PostgreSQL. |
+
+Для скачивания артефактов обычно требуется вход в GitHub. По метаданным текущий срок хранения заканчивается 13 марта 2027 г. Убедитесь в совпадении контрольных сумм. SHA-256 файла RuiGram-Android.apk внутри архива — `872ec1651c5124b558ebdd561cedc266721973f033e79b093336ae0bdaa12b97`.
+
+[Установка](docs/ruigram-deploy.ru.md) · [Bot API](sdk/README.md) · [Следующие шаги](#как-продолжать-работу)
+
+Ниже приведена история проверок. Использовать для установки нужно актуальные ссылки в таблице, в старых архивах встречались несовместимые настройки.
+
 ## Восстановление
 
 В среде не было старой рабочей копии. Доступны четыре удалённые ветки каждого репозитория. Сохранены списки деревьев и истории, просмотрены различия RuiGram от main. Проверка не охватывает каждую строку upstream. Незакоммиченные правки предыдущей среды недоступны.
