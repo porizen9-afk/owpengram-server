@@ -114,7 +114,7 @@ WITH desired (
 )
 INSERT INTO peer_usernames (username_lower, username, peer_type, peer_id, active, editable, sort_order)
 SELECT lower(username), username, 'user', id, true, true, 0
-FROM desired
+FROM desired WHERE username <> ''
 ON CONFLICT (peer_type, peer_id) WHERE editable DO UPDATE SET
 	username_lower = EXCLUDED.username_lower,
 	username = EXCLUDED.username,
@@ -411,7 +411,7 @@ func (s *MessageStore) sendPrivateTextOnce(ctx context.Context, req domain.SendP
 		return domain.SendPrivateTextResult{}, fmt.Errorf("create private message: %w", err)
 	}
 
-	senderBoxID, err = s.boxIDs.NextBoxID(ctx, req.SenderUserID)
+	senderBoxID, err = s.nextBoxIDTx(ctx, qtx, req.SenderUserID)
 	if err != nil {
 		return domain.SendPrivateTextResult{}, fmt.Errorf("allocate sender box id: %w", err)
 	}
@@ -420,7 +420,7 @@ func (s *MessageStore) sendPrivateTextOnce(ctx context.Context, req domain.SendP
 		return domain.SendPrivateTextResult{}, fmt.Errorf("allocate sender pts: %w", err)
 	}
 	if deliverRecipient {
-		recipientBoxID, err = s.boxIDs.NextBoxID(ctx, req.RecipientUserID)
+		recipientBoxID, err = s.nextBoxIDTx(ctx, qtx, req.RecipientUserID)
 		if err != nil {
 			return domain.SendPrivateTextResult{}, fmt.Errorf("allocate recipient box id: %w", err)
 		}

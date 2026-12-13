@@ -83,9 +83,9 @@ export function BootScreen() {
   return (
     <div className="boot-screen">
       <div className="brand compact brand-elevated">
-        <span className="brand-mark"><img src="/logo.png" alt="OwpenGram" /></span>
+        <span className="brand-mark"><img src="/logo.png" alt="RuiGram" /></span>
         <span>
-          <strong>OwpenGram</strong>
+          <strong>RuiGram</strong>
           <small>{"Admin Console"}</small>
         </span>
       </div>
@@ -192,7 +192,7 @@ export function Shell({
   // "Connect" is the short-cut version of Share: instead of showing a link to
   // copy elsewhere, it opens the owpg://addserver link (host+port only --
   // see the Go handler's doc comment for why nothing else ever goes in it)
-  // right here in this browser, so if an OwpenGram client is registered for
+  // right here in this browser, so if an RuiGram client is registered for
   // that scheme on this machine, it launches straight into "Add Server"
   // pre-filled for the server this very admin panel manages, fetching the
   // rest (name/description/key) straight from it.
@@ -211,7 +211,7 @@ export function Shell({
   // Server identity (name/icon) is admin-editable per Server Settings ->
   // Server identity, and takes over the sidebar branding when set -- the
   // operator's own server should look like their server, not like the
-  // "OwpenGram" reference build, once they've bothered to configure it.
+  // "RuiGram" reference build, once they've bothered to configure it.
   // Only fetched for sessions that can even see Server Settings; a session
   // without that permission just gets the default branding.
   const [identity, setIdentity] = useState<{ name: string; iconExt?: string } | null>(null);
@@ -222,7 +222,7 @@ export function Shell({
       .catch(() => undefined);
   }, [canManageServer]);
   const [brandIconFailed, setBrandIconFailed] = useState(false);
-  const brandName = identity?.name?.trim() || "OwpenGram";
+  const brandName = identity?.name?.trim() || "RuiGram";
   const brandIconSrc = identity?.iconExt && !brandIconFailed ? api.serverIconURL() : "/logo.png";
 
   // The browser tab (title + favicon) follows the same custom-identity

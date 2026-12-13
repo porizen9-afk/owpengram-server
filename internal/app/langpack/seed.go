@@ -36,7 +36,13 @@ func (s *Service) SeedDirectory(ctx context.Context, root string) (int, error) {
 		return 0, fmt.Errorf("stat langpack seed dir: %w", err)
 	}
 
-	candidates, scopes, err := scanSeedCandidates(dir)
+	// WalkDir does not follow a symlink at the root. Resolve the configured
+	// directory only, leaving links inside an individual pack untouched.
+	resolved, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return 0, fmt.Errorf("resolve langpack seed dir: %w", err)
+	}
+	candidates, scopes, err := scanSeedCandidates(resolved)
 	if err != nil {
 		return 0, fmt.Errorf("scan langpack seed dir: %w", err)
 	}

@@ -68,12 +68,21 @@ VALUES ($1, $2, 'stale-phone', 'Stale', 'Alias')`, peer.ID, deleted.ID); err != 
 	if _, err := pool.Exec(ctx, `INSERT INTO ton_balances (user_id, balance_nanoton) VALUES ($1, 100)`, deleted.ID); err != nil {
 		t.Fatalf("insert TON balance: %v", err)
 	}
-	collectiblePhone := fmt.Sprintf("888%010d", nonce%10_000_000_000)
-	if err := pool.QueryRow(ctx, `INSERT INTO collectible_phones
+	// The upstream squashed schema omits the optional legacy collectible
+	// phone extension. Keep exercising it on upgraded deployments, and
+	// always run the actual session, identity and ledger assertions.
+	var hasLegacyPhones bool
+	if err := pool.QueryRow(ctx, `SELECT to_regclass('public.collectible_phones') IS NOT NULL`).Scan(&hasLegacyPhones); err != nil {
+		t.Fatal(err)
+	}
+	if hasLegacyPhones {
+		collectiblePhone := fmt.Sprintf("888%010d", nonce%10_000_000_000)
+		if err := pool.QueryRow(ctx, `INSERT INTO collectible_phones
 (phone, tier, status, owner_user_id, purchase_date, currency, amount, created_at, updated_at)
 VALUES ($1, 'standard', 'owned', $2, $3, 'XTR', 100, $3, $3)
 RETURNING id`, collectiblePhone, deleted.ID, time.Now().UTC()).Scan(&collectiblePhoneID); err != nil {
-		t.Fatalf("insert collectible phone: %v", err)
+			t.Fatalf("insert collectible phone: %v", err)
+		}
 	}
 	createdChannel, err := NewChannelStore(pool).CreateChannel(ctx, domain.CreateChannelRequest{
 		CreatorUserID: deleted.ID,
@@ -239,13 +248,18 @@ SELECT COALESCE((SELECT version FROM read_model_versions
 	if stars != 50 || ton != 100 || starClear != 0 || tonClear != 0 {
 		t.Fatalf("logical-delete retained finances stars=%d ton=%d star_tx=%d ton_tx=%d", stars, ton, starClear, tonClear)
 	}
-	var collectibleStatus string
-	var collectibleOwner int64
-	if err := pool.QueryRow(ctx, `SELECT status, owner_user_id FROM collectible_phones WHERE id = $1`, collectiblePhoneID).Scan(&collectibleStatus, &collectibleOwner); err != nil {
-		t.Fatal(err)
+	if hasLegacyPhones {
+		var collectibleStatus string
+		var collectibleOwner int64
+		if err := pool.QueryRow(ctx, `SELECT status, owner_user_id FROM collectible_phones WHERE id = $1`, collectiblePhoneID).Scan(&collectibleStatus, &collectibleOwner); err != nil {
+			t.Fatal(err)
+		}
+		if collectibleStatus != "owned" || collectibleOwner != deleted.ID {
+			t.Fatalf("logical-delete collectible phone status=%q owner=%d, want owned by tombstone %d", collectibleStatus, collectibleOwner, deleted.ID)
+		}
 	}
-	if collectibleStatus != "owned" || collectibleOwner != deleted.ID {
-		t.Fatalf("logical-delete collectible phone status=%q owner=%d, want owned by tombstone %d", collectibleStatus, collectibleOwner, deleted.ID)
+	if ok, err := users.CheckUsername(ctx, peer.ID, deletedUsername); err != nil || ok {
+		t.Fatalf("deleted name no longer reserved: %v %v", ok, err)
 	}
 }
 

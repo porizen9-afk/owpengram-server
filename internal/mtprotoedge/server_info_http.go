@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"telesrv/internal/branding"
 	"telesrv/internal/identity"
 )
 
@@ -124,6 +125,9 @@ func serveServerInfo(
 	if identityStore != nil {
 		if info, err := identityStore.Get(); err == nil {
 			resp.Name = info.Name
+			if resp.Name == "" {
+				resp.Name = branding.ProductName()
+			}
 			resp.Description = info.Description
 			resp.HasIcon = info.IconExt != ""
 		}

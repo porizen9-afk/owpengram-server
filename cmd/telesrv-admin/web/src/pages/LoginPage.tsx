@@ -43,7 +43,7 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
     }
   }, [step]);
 
-  const serverName = branding?.name?.trim() || "OwpenGram";
+  const serverName = branding?.name?.trim() || "RuiGram";
   const iconSrc = branding?.has_icon && !iconFailed ? api.publicIconURL() : "/logo.png";
 
   function goToPassword() {

@@ -1409,8 +1409,8 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("RuiGram: development login codes require a loopback listener; configure authenticated OTP delivery before public use")
 	}
 	if cfg.PhoneCodeDeliveryProvider == "webhook" && (!isLoopbackHostPort(cfg.ListenAddr) || envBoolOr("TELESRV_RUIGRAM_REQUIRE_SAFE_AUTH", true)) {
-		u, _ := url.Parse(cfg.OTPWebhookURL)
-		if len(strings.TrimSpace(cfg.OTPWebhookSecret)) < 32 || (u.Scheme != "https" && !isLoopbackHostPort(u.Host)) {
+		u, err := url.Parse(strings.TrimSpace(cfg.OTPWebhookURL))
+		if err != nil || u == nil || len(strings.TrimSpace(cfg.OTPWebhookSecret)) < 32 || (u.Scheme != "https" && !isLoopbackHostPort(u.Host)) {
 			return Config{}, fmt.Errorf("RuiGram: require a webhook secret of at least 32 characters and HTTPS outside loopback")
 		}
 	}

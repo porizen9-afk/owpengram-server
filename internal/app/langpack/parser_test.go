@@ -265,3 +265,16 @@ func writeLangPackFixture(t *testing.T, path, content string) {
 		t.Fatalf("write langpack fixture %q: %v", path, err)
 	}
 }
+
+func TestSeedDirectoryFollowsRootLink(t *testing.T) {
+	root := t.TempDir()
+	writeLangPackFixture(t, filepath.Join(root, "webk_en_v1.strings"), `"NewMessageTitle" = "Message";`)
+	link := filepath.Join(t.TempDir(), "langpack")
+	if err := os.Symlink(root, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	svc := NewService(memory.NewLangPackStore())
+	if n, err := svc.SeedDirectory(context.Background(), link); err != nil || n != 1 {
+		t.Fatalf("linked language packs: %d %v", n, err)
+	}
+}

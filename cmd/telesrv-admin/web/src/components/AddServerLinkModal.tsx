@@ -9,7 +9,7 @@ import { Alert, LoadingSurface } from "./ui";
 // AddServerLinkModal hands out this server: the https address of its public
 // page (internal/web serverlanding.go), which carries the owpg://addserver
 // link -- as a QR code and as text. https, because owpg:// is ignored by most
-// apps and camera scanners; the page then offers "Add to OwpenGram". Without a
+// apps and camera scanners; the page then offers "Add to RuiGram". Without a
 // configured public URL it falls back to the owpg:// link itself. The link carries host+port only (see the
 // Go handler's doc comment for why name/description/key/DC are never embedded),
 // and the client's "Add Server" form fetches the rest straight from the server.
@@ -179,7 +179,7 @@ export function AddServerLinkModal({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   const logo = useMemo(() => (identity?.hasIcon ? api.serverIconURL() : "/logo.png"), [identity?.hasIcon]);
-  const name = identity?.name.trim() || "OwpenGram";
+  const name = identity?.name.trim() || "RuiGram";
   const address = useMemo(() => {
     if (!appLink) return "";
     try {

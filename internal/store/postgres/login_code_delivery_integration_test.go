@@ -227,10 +227,16 @@ func TestLoginCodeDeliveryPostgresDifferentUsersDoNotRewriteOfficialIdentity(t *
 	if err := pool.QueryRow(ctx, `
 SELECT username_lower, xmin::text
 FROM peer_usernames
-WHERE peer_type = 'user' AND peer_id = $1`, domain.OfficialSystemUserID).Scan(&usernameBefore, &usernameXminBefore); err != nil {
+WHERE peer_type = 'user' AND peer_id = $1 AND editable`, domain.OfficialSystemUserID).Scan(&usernameBefore, &usernameXminBefore); err != nil {
 		t.Fatalf("load official username identity: %v", err)
 	}
-	if want := strings.ToLower(domain.OfficialSystemUser().Username); usernameBefore != want {
+	// Upgraded installations retain a persisted alias even though new
+	// system identities have no public username.
+	var want string
+	if err := pool.QueryRow(ctx, "SELECT lower(username) FROM users WHERE id=$1", domain.OfficialSystemUserID).Scan(&want); err != nil {
+		t.Fatal(err)
+	}
+	if want == "" || usernameBefore != want {
 		t.Fatalf("official username = %q, want %q", usernameBefore, want)
 	}
 
@@ -271,7 +277,7 @@ WHERE peer_type = 'user' AND peer_id = $1`, domain.OfficialSystemUserID).Scan(&u
 	if err := pool.QueryRow(ctx, `
 SELECT username_lower, xmin::text
 FROM peer_usernames
-WHERE peer_type = 'user' AND peer_id = $1`, domain.OfficialSystemUserID).Scan(&usernameAfter, &usernameXminAfter); err != nil {
+WHERE peer_type = 'user' AND peer_id = $1 AND editable`, domain.OfficialSystemUserID).Scan(&usernameAfter, &usernameXminAfter); err != nil {
 		t.Fatalf("reload official username identity: %v", err)
 	}
 	if usernameAfter != usernameBefore || usernameXminAfter != usernameXminBefore {
@@ -284,10 +290,13 @@ func TestLoginCodeDeliveryPostgresSurvivesCompiledOfficialUsernameChange(t *test
 	ctx := context.Background()
 	recipient := createLoginCodeDeliveryTestUser(t, ctx, pool, "official-source-update-recipient")
 	decoy := createLoginCodeDeliveryTestUser(t, ctx, pool, "official-source-update-decoy")
-	canonical := strings.ToLower(domain.OfficialSystemUser().Username)
+	var canonical string
+	if err := pool.QueryRow(ctx, "SELECT username FROM users WHERE id=$1", domain.OfficialSystemUserID).Scan(&canonical); err != nil {
+		t.Fatal(err)
+	}
 	legacy := "legacy_" + strings.ToLower(randomSuffix(t))
 	if canonical == "" {
-		t.Fatal("official system username must be non-empty")
+		t.Fatal("expected migrated service alias in the baseline schema")
 	}
 
 	// Model an installation upgraded across a source revision: the persisted
