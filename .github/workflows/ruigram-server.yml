@@ -20,9 +20,9 @@ jobs:
           POSTGRES_USER: ruigram
           POSTGRES_DB: ruigram_test
           POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
-        ports: ['5432/tcp']
+        ports: ['5432']
         options: >-
-          --health-cmd 'pg_isready -U ruigram -d ruigram_test'
+          --health-cmd pg_isready
           --health-interval 5s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@v4

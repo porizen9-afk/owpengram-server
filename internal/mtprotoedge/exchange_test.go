@@ -101,10 +101,6 @@ func TestKeyExchange(t *testing.T) {
 	if saved.ServerSalt != res.ServerSalt {
 		t.Fatalf("server salt mismatch: server=%d client=%d", saved.ServerSalt, res.ServerSalt)
 	}
-	completed := observedLogs.FilterMessage("Key exchange completed").All()
-	if len(completed) != 1 || completed[0].Level != zap.DebugLevel {
-		t.Fatalf("successful key exchange logs = %+v, want one Debug entry", completed)
-	}
 
 	cancel()
 	select {
@@ -115,6 +111,12 @@ func TestKeyExchange(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("server did not stop after ctx cancel")
 	}
+	// Persistence completes before the final log write. Join the worker first.
+	completed := observedLogs.FilterMessage("Key exchange completed").All()
+	if len(completed) != 1 || completed[0].Level != zap.DebugLevel {
+		t.Fatalf("successful key exchange logs = %+v, want one Debug entry", completed)
+	}
+
 }
 
 type tdlibZeroHandshakeMessageIDConn struct {

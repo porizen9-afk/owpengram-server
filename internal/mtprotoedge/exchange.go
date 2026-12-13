@@ -53,7 +53,7 @@ func (s *Server) handleExchange(ctx context.Context, conn transport.Conn, first 
 	}
 
 	start := s.clock.Now()
-	res, err := s.runServerExchange(runCtx, buffered)
+	_, err := s.runServerExchange(runCtx, buffered)
 	if err != nil {
 		// gotd v0.158：握手中读到非零 auth_key_id 帧（客户端用既有 auth key 而非重新交换）
 		// 经类型化 UnexpectedEncryptedError 暴露并随附原始帧（旧版仅靠错误文案匹配，升级后失效）。
@@ -92,8 +92,6 @@ func (s *Server) handleExchange(ctx context.Context, conn transport.Conn, first 
 	// One INFO write per PFS connection turns a 10,000-account login burst into
 	// synchronous logger and filesystem pressure.
 	s.log.Debug("Key exchange completed",
-		zap.Int64("auth_key_id", res.Key.IntID()),
-		zap.Int64("server_salt", res.ServerSalt),
 		zap.Duration("dur", s.clock.Now().Sub(start)),
 	)
 

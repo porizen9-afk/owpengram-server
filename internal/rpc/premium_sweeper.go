@@ -8,6 +8,7 @@ import (
 	"go.uber.org/zap"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/store"
 )
 
 // RunPremiumSweeper 周期清理到期会员并通知本人在线 session。
@@ -82,6 +83,7 @@ func (r *Router) NotifyUserChanged(ctx context.Context, u domain.User) error {
 	if r == nil || u.ID == 0 {
 		return nil
 	}
+	store.InvalidateCollectiblePhone(r.deps.UserProjectionFacts, u.ID)
 	r.invalidateRPCProjectionForUser(u.ID)
 	r.pushPremiumStatusUpdate(ctx, u)
 	return nil
