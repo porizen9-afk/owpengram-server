@@ -11,6 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   apk:
+    # A smoke-only commit rechecks the published APK with its existing signature.
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[apk-smoke]')
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -82,4 +84,89 @@ jobs:
         with:
           name: RuiGram-Android-test-${{ github.run_number }}
           path: dist/
+          if-no-files-found: error
+
+  emulator:
+    needs: apk
+    if: always() && !cancelled() && (needs.apk.result == 'success' || needs.apk.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Fetch the signed test package
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.apk.result == 'success' && github.run_id || '49068907807' }}
+          name: RuiGram-Android-test-${{ needs.apk.result == 'success' && github.run_number || '1' }}
+          path: apk
+      - name: Verify the exact APK, Android manifest and certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir results
+          (cd apk && sha256sum -c SHA256SUMS)
+          grep -Fxq '0199e18a90d8d22a31cd89e727f255e910f0a208' apk/source-commit.txt
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if ! test -x "$tools/apksigner"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          "$tools/apksigner" verify --verbose apk/RuiGram-Android.apk > results/verify.txt
+          "$tools/aapt" dump badging apk/RuiGram-Android.apk > "$RUNNER_TEMP/package.txt"
+          grep "^package: name='com.ruigram.messenger'" "$RUNNER_TEMP/package.txt"
+          grep "^native-code:" "$RUNNER_TEMP/package.txt"
+          cp apk/SHA256SUMS apk/source-commit.txt results/
+      - name: Install Android 15 and start a fresh emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          if ! test -w /dev/kvm; then
+            if ! command -v setfacl >/dev/null; then sudo apt-get install -y acl; fi
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          image="system-images;android-35;google_apis;x86_64"
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$tools/sdkmanager" "emulator" "platform-tools" "$image"
+          echo no | "$tools/avdmanager" create avd --name ruigram --package "$image" --device pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd ruigram -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 3072 -cores 2 -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator=$!
+          for n in {1..120}; do
+            kill -0 "$emulator" || { tail -n 25 "$RUNNER_TEMP/emulator.log"; exit 1; }
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then exit 0; fi
+            sleep 2
+          done
+          echo "Android boot timed out"
+          exit 1
+      - name: Install and verify foreground launch offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=com.ruigram.messenger
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell input keyevent 82
+          adb install -t apk/RuiGram-Android.apk
+          component="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$app" | tr -d '\r' | tail -1)"
+          [[ "$component" == "$app/"* ]]
+          adb shell am start -W -n "$component" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER > results/start.txt
+          grep -q 'Status: ok' results/start.txt
+          pid="$(adb shell pidof "$app" | tr -d '\r')"
+          test -n "$pid"
+          sleep 15
+          test "$(adb shell pidof "$app" | tr -d '\r')" = "$pid"
+          adb shell dumpsys activity activities > "$RUNNER_TEMP/activity.txt"
+          grep -Ei 'topResumedActivity|mResumedActivity|ResumedActivity' "$RUNNER_TEMP/activity.txt" | grep -F "$app/" > results/foreground.txt
+          adb exec-out screencap -p > results/launch.png
+          test -s results/launch.png
+          adb shell getprop ro.build.version.sdk > results/api-level.txt
+      - name: Stop emulator
+        if: always()
+        run: adb emu kill || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-Android-launch
+          path: results/
           if-no-files-found: error
