@@ -1,0 +1,85 @@
+name: RuiGram client compatibility build
+on:
+  push:
+    branches: [ruigram/continuation]
+    paths: ['.github/workflows/ruigram-clients.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ruigram-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: porizen9-afk/owpengram-android-client
+          ref: 0199e18a90d8d22a31cd89e727f255e910f0a208
+          submodules: recursive
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android toolchain
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Generate ephemeral test signing key
+        run: |
+          mkdir -p TMessagesProj/config
+          rm -f TMessagesProj/config/release.keystore
+          keytool -genkeypair -keystore TMessagesProj/config/release.keystore -storepass android -keypass android -alias androidkey -keyalg RSA -keysize 2048 -validity 365 -dname "CN=RuiGram Test"
+      - name: Build standalone test APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :TMessagesProj_AppStandalone:assembleAfatDebug -POWPENGRAM_BUILD=0 --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+      - name: Record APK security review evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p audit
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          test -x "$AAPT"
+          test -x "$APKSIGNER"
+          git rev-parse HEAD > audit/source-commit.txt
+          git submodule status --recursive > audit/submodules.txt
+          count=0
+          while IFS= read -r -d '' apk; do
+            count=$((count + 1))
+            report="audit/apk-$count"
+            mkdir -p "$report"
+            printf '%s\n' "$apk" > "$report/path.txt"
+            sha256sum "$apk" > "$report/SHA256SUMS"
+            "$APKSIGNER" verify --verbose --print-certs "$apk" > "$report/signature.txt"
+            "$AAPT" dump badging "$apk" > "$report/badging.txt"
+            grep -q "^package: name='com.ruigram.messenger'" "$report/badging.txt"
+            "$AAPT" dump permissions "$apk" > "$report/permissions.txt"
+            "$AAPT" dump xmltree "$apk" AndroidManifest.xml > "$report/manifest.txt"
+            unzip -Z1 "$apk" > "$report/contents.txt"
+          done < <(find TMessagesProj_AppStandalone/build/outputs/apk -type f -name app.apk -print0)
+          test "$count" -eq 1
+          mkdir -p dist
+          cp "$(cat audit/apk-1/path.txt)" dist/RuiGram-Android.apk
+          (cd dist && sha256sum RuiGram-Android.apk > SHA256SUMS)
+          cp audit/source-commit.txt LICENSE dist/
+          echo "https://github.com/porizen9-afk/owpengram-android-client/tree/$(git rev-parse HEAD)" > dist/source.txt
+      - name: Record runtime dependency inventory
+        shell: bash
+        run: ./gradlew :TMessagesProj_AppStandalone:dependencies --configuration afatDebugRuntimeClasspath -POWPENGRAM_BUILD=0 --no-daemon > audit/runtime-dependencies.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-Android-security-evidence
+          path: audit/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-Android-test-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
