@@ -99,7 +99,13 @@ async function run() {
       if (backend.exitCode !== null) throw new Error('server exited');
       const info = await fetch(base + '/owpengram/server-info').catch(() => null);
       if (!info?.ok) return false;
-      assert.equal((await info.json()).name, 'RuiGram');
+      const identity = await info.json();
+      assert.equal(identity.name, 'RuiGram');
+      assert.equal(identity.has_icon, true);
+      const icon = await fetch(base + '/owpengram/server-icon');
+      assert.equal(icon.headers.get('content-type'), 'image/png');
+      assert.deepEqual(Buffer.from(await icon.arrayBuffer()),
+        await fs.readFile(path.join(root, 'internal/branding/ruigram.png')));
       return true;
     }, 300000);
     step = 'web cache validation';

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"telesrv/internal/branding"
 	"telesrv/internal/domain"
 )
 
@@ -39,6 +40,8 @@ func (s *Service) SeedOfficialSystemAvatar(ctx context.Context, customIcon []byt
 	usingCustom := len(customIcon) > 0
 	if usingCustom {
 		data = customIcon
+	} else if icon := branding.DefaultIconPNG(""); len(icon) > 0 {
+		data = icon
 	}
 	sizes, err := s.putSeedAvatarSizes(ctx, photoID, data)
 	if err != nil {

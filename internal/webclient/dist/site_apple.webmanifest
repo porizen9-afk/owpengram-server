@@ -7,17 +7,17 @@
     "description": "RuiGram is a self-hosted messaging app.",
     "icons": [
         {
-            "src": "assets/img/icon_square_192.png?v=owpg1",
+            "src": "assets/img/icon_square_192.png?v=ruigram2",
             "sizes": "192x192",
             "type": "image/png"
         },
         {
-            "src": "assets/img/icon_square_384.png?v=owpg1",
+            "src": "assets/img/icon_square_384.png?v=ruigram2",
             "sizes": "384x384",
             "type": "image/png"
         },
         {
-            "src": "assets/img/icon_square_512.png?v=owpg1",
+            "src": "assets/img/icon_square_512.png?v=ruigram2",
             "sizes": "512x512",
             "type": "image/png"
         }

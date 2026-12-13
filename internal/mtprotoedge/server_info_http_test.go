@@ -1,6 +1,7 @@
 package mtprotoedge
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/json"
@@ -8,6 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"telesrv/internal/branding"
 	"telesrv/internal/identity"
 )
 
@@ -128,5 +130,37 @@ func TestServerInfoEndpointsAllowCrossOriginRead(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/apiws", nil))
 	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "" {
 		t.Fatalf("/apiws: unexpected Access-Control-Allow-Origin %q", got)
+	}
+}
+
+func TestServerInfoRuiGramDefaultAndOperatorIcon(t *testing.T) {
+	store := identity.NewStore(t.TempDir())
+	if err := store.SetText("RuiGram", "Local"); err != nil {
+		t.Fatal(err)
+	}
+	h := serverInfoHTTPHandler(http.NotFoundHandler(), 2, []byte("public"), store)
+	get := func(path string) *httptest.ResponseRecorder {
+		r := httptest.NewRecorder()
+		h.ServeHTTP(r, httptest.NewRequest(http.MethodGet, path, nil))
+		if r.Code != http.StatusOK {
+			t.Fatalf("%s status %d", path, r.Code)
+		}
+		return r
+	}
+	var info ServerInfoResponse
+	if err := json.Unmarshal(get(ServerInfoPath).Body.Bytes(), &info); err != nil || !info.HasIcon {
+		t.Fatalf("missing icon in discovery: %v", err)
+	}
+	icon := get(ServerIconPath)
+	if !bytes.Equal(icon.Body.Bytes(), branding.DefaultIconPNG("RuiGram")) ||
+		icon.Header().Get("Content-Type") != "image/png" || icon.Body.Len() == 0 {
+		t.Fatal("expected bundled RuiGram PNG")
+	}
+	custom := []byte{0x89, 'P', 'N', 'G', 7, 5}
+	if err := store.SetIcon(custom, ".png"); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(get(ServerIconPath).Body.Bytes(), custom) {
+		t.Fatal("custom logo was overridden")
 	}
 }

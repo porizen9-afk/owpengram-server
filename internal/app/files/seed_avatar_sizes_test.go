@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"image"
 	"testing"
+
+	"telesrv/internal/branding"
 )
 
 // Web K downloads a peer photo as one 512 KiB part because the location
@@ -21,6 +23,7 @@ func TestSeedAvatarSizesAreRenderedAndFitOneDownloadPart(t *testing.T) {
 		"stickers":  stickersBotAvatarPNG,
 		"verify":    verifyBotAvatarPNG,
 		"system":    officialSystemAvatarPNG,
+		"ruigram":   branding.DefaultIconPNG("RuiGram"),
 	}
 	ctx := context.Background()
 	for name, data := range assets {

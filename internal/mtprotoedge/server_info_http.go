@@ -129,7 +129,7 @@ func serveServerInfo(
 				resp.Name = branding.ProductName()
 			}
 			resp.Description = info.Description
-			resp.HasIcon = info.IconExt != ""
+			resp.HasIcon = info.IconExt != "" || len(branding.DefaultIconPNG(resp.Name)) > 0
 		}
 	}
 	body, err := json.Marshal(resp)
@@ -162,8 +162,16 @@ func serveServerIcon(w http.ResponseWriter, r *http.Request, identityStore *iden
 	}
 	data, ext, ok := identityStore.Icon()
 	if !ok {
-		http.NotFound(w, r)
-		return
+		info, err := identityStore.Get()
+		if err != nil || info.IconExt != "" {
+			http.NotFound(w, r)
+			return
+		}
+		data, ext = branding.DefaultIconPNG(info.Name), ".png"
+		if len(data) == 0 {
+			http.NotFound(w, r)
+			return
+		}
 	}
 	contentType := mime.TypeByExtension(ext)
 	if contentType == "" {

@@ -4,12 +4,12 @@
 
 ## Текущее состояние
 
-Закрытая тестовая версия. Код сервера и админки в 5085c728, Android в 0199e18a, Windows Web Desktop в 59a0a035d. Последующие коммиты сервера дополняют CI и документацию. Адрес VPS владельца и действующий токен доставки не настраивались.
+Закрытая тестовая версия. Код сервера и админки в 5085c728, Android в 0199e18a, Windows Web Desktop в a6d9a77ee. Последующие коммиты сервера дополняют CI и документацию. Адрес VPS владельца и действующий токен доставки не настраивались.
 
 | Компонент | Сборка и результаты |
 |---|---|
 | Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-server/actions/runs/49068907807/artifacts/16658193934) · [запуск Android 15](https://github.com/porizen9-afk/owpengram-server/actions/runs/49098107883/artifacts/16669601447). Проверены подпись, установка, холодный старт и снимок первого экрана. Временный ключ. |
-| Windows x64 | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49071271492/artifacts/16658056845). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. [Нативный Qt](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49095552583) собирается отдельно. |
+| Windows x64 | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. [Нативный Qt](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49095552583) собирается отдельно. |
 | Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610/artifacts/16669149595) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610/artifacts/16669865769). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
 | Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610/artifacts/16669910464). Версия на сервере проверена с двумя сеансами Chromium. |
 | Проверки | [GitHub Actions](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610) успешно завершены. Локально 85 пакетов Go с тестами, отдельно 496 тестов PostgreSQL. |
@@ -25,7 +25,7 @@
 
 ```text
 d7849d94f14a23904b09625614f84db0395de934eb4a4859d160d1aecfc14ddb  RuiGram-Android-test-1.zip
-fc5381cc9d50553daba59c97436012980f8139dca8d52598d38fdbbafd4ee885  RuiGram-WebDesktop-Windows-x64.zip
+b780636597b5548b987015bd10a88f119c7a07c8a9e4779b16dda76bf67f9e77  RuiGram-WebDesktop-Windows-x64.zip
 c1994aacefe0f55f5dd49522ccb4e6c743cd221d6216339c6ae7a638e3399607  RuiGram-Web.zip
 1afbd40d041ef3b806979ebeb612309a1eb2f67c274577f1e7d92d38b5882534  RuiGram-server-linux.zip
 f4197acbf6ec087c439afaebf307511a03191cb3e7d7d5c33937cd709dd63d4d  RuiGram-VPS-linux-amd64.zip
@@ -120,6 +120,13 @@ RuiGram Auth выдаёт внутренний номер в личном чат
 
 - На Android 15 (API 35) прошли установка, холодный старт и проверка отображения приложения. Просмотрен снимок с экраном RuiGram и кнопкой Start Messaging. Сценарий 49098582682 с сервером из VPS-дистрибутива остановился из-за тайм-аута Android при старте под нагрузкой через 12,46 с. В 509bc496 тест ожидает фактического появления приложения на переднем плане, стабильного PID и проверяет управление через интерфейс. Не выдавать этот тест за вход в учётную запись.
 - В [нативной Windows-сборке 49095552583](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49095552583) этап Libraries прошёл полностью за 71 мин 58 с, сохранены кеши Qt, Libraries и ThirdParty. Конфигурация Desktop остановилась в Telegram/cmake/lib_quickjs.cmake на строке 26. [Диагностика](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49124737990) показала, что исходники QuickJS-ng не извлекались из вложенного подмодуля. В ff0086e36 добавлены рекурсивное получение подмодулей widget-sandbox и проверка наличия quickjs.c перед сборкой.
+
+## Логотип и вход на Android
+
+- Предыдущий [тест на Android 15](https://github.com/porizen9-afk/owpengram-server/actions/runs/49124724042/artifacts/16681305500) проверил подключение APK 0199e18a к серверу 5085c728 через adb reverse. Устройство обнаружило сервер, приняло его ключ и открыло форму входа. На скриншоте виден лишний запрос доступа к звонкам.
+- В Android 92e52363 для новой регистрации через виртуальный номер убраны чтение номера с SIM, запросы прав на звонки и ожидание SMS. Добавлены подсказки EN/RU про RuiGram Auth. Кеши будущих токенов привязаны к адресу, порту и открытому ключу. Старые токены без указания сервера не пересылаются. Убран вывод токенов в отладочный лог. [Сборка APK](https://github.com/porizen9-afk/owpengram-server/actions/runs/49125957068) запущена.
+- Ранее в IntroActivity оставалась ссылка на server_owpengram.png. Для экрана приветствия и штатной иконки APK взят оригинальный PNG 256×256 без перекодирования из ruigram.ico репозитория Desktop. Сохранены альтернативные значки. [Web Desktop a6d9a77ee](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721) с тем же ICO прошёл запуск на Windows и проверку WebView2.
+- У сервера с названием RuiGram теперь есть стандартный значок для обнаружения и системного чата. Приоритет остаётся за значком оператора. В Web обновлены манифесты, графика PWA и значок непрочитанных сообщений. Для пересборки размеров после импорта Web выполнить `go run ./scripts/webicons`. Локально прошли тесты webclient, доступности и приоритета иконок в mtprotoedge, а также рендеринга аватаров в files.
 
 ## Как продолжать работу
 

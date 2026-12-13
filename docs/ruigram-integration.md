@@ -37,3 +37,7 @@ The native clients retain the Telegram-derived Android and Desktop sources and t
 6. Клиенты подключайте к доверенному адресу своего сервера. [Инструкция для Windows Web Desktop](https://github.com/porizen9-afk/owpengram-desktop-client/blob/ruigram/continuation/RuiGram.WebDesktop/README.md) описывает проверку отпечатка и системные требования. Используйте коды, выпущенные вашим RuiGram.
 
 Браузерный сценарий с локальным провайдером проверяет сам вход, синхронизацию, бот и баланс. Доставка через настоящий Telegram-бот требует отдельной проверки на разрешённых тестовых аккаунтах после настройки владельцем. Не отправляйте токены и пароли в чат или GitHub.
+
+## Единый значок
+
+Источник графики — существующие [ruigram.ico и ruigram.svg](https://github.com/porizen9-afk/owpengram-desktop-client/tree/8d20d5df9/Telegram/Resources/winrc) из Desktop. В internal/branding/ruigram.png и ресурсе Android ruigram_logo.png хранится исходный PNG 256×256 из ICO. После смены значка проверьте обе копии и пересоберите стандартные размеры Web командой `go run ./scripts/webicons`. После обновления пакета Web сохраните SVG из исходной ревизии для logo.svg, logo_plain.svg, logo_padded.svg и logo_filled.svg. Аватары аккаунтов и загруженный значок владельца сервера управляются отдельно.

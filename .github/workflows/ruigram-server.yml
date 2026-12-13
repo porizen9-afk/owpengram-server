@@ -22,7 +22,7 @@ jobs:
           POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
         ports: ['5432']
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U ruigram -d ruigram_test"
           --health-interval 5s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +58,7 @@ jobs:
       - name: Validate server packages
         run: go test ./internal/config ./internal/webclient ./internal/app/{auth,bots,stars,users,langpack,files,account,contacts,help} ./internal/admin ./internal/adminapi ./internal/rpc ./internal/botapi ./internal/app/giftpack ./internal/app/stargifts ./cmd/telesrv-admin
       - name: Regression tests for transport admission and resource budgets
-        run: go test ./internal/mtprotoedge -run 'Test.*(LoginRegisterFlow|BotFatherCreateAndBotLoginFlow|BotManagementRPCFlow|Admission|FrameBudget|Handshake|Structural|Capacity|Container)' -count=1
+        run: go test ./internal/mtprotoedge -run 'Test.*(LoginRegisterFlow|BotFatherCreateAndBotLoginFlow|BotManagementRPCFlow|Admission|FrameBudget|Handshake|Structural|Capacity|Container|ServeServer|ServerInfo)' -count=1
       - name: Build server and admin
         run: |
           mkdir -p bin
