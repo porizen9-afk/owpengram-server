@@ -27,6 +27,50 @@ class AuthTests(unittest.TestCase):
             self.assertEqual(db.recipient(a),101)
             self.assertIsNone(db.recipient("15551112222"))
 
+    def test_reservations_cannot_take_over_or_transfer_a_number(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = Registry(Path(d)/"auth.sqlite")
+            previous = db.request_number(1001)
+            ticket = db.request_number(1001)
+            other = db.request_number(1002)
+            with self.assertRaises(RuntimeError):
+                db.allocate(1001)
+            with self.assertRaises(ValueError):
+                db.assign_requested(previous, PREFIX+"0031",False)
+            db.assign_requested(ticket,PREFIX+"0031",True)
+            self.assertIsNone(db.recipient(PREFIX+"0031"))
+            db.assign_requested(ticket,PREFIX+"0031",False)
+            db.assign_requested(ticket,PREFIX+"0031",False)
+            self.assertEqual(db.allocate(1001),PREFIX+"0031")
+            self.assertIsNone(db.request_number(1001))
+            for key,number in [(ticket,"0032"),(other,"0031")]:
+                with self.assertRaises(ValueError):
+                    db.assign_requested(key,PREFIX+number,False)
+            with patch("ruigram_auth_bot.time.time",return_value=time.time()+601):
+                with self.assertRaises(ValueError):
+                    db.assign_requested(other,PREFIX+"0033",False)
+
+    def test_reservation_signature_is_separate_from_delivery(self):
+        with tempfile.TemporaryDirectory() as d:
+            db=Registry(Path(d)/"auth.sqlite")
+            ticket=db.request_number(20)
+            raw=json.dumps(dict(phone=PREFIX+"0001",ticket=ticket,dry_run=False)).encode()
+            secret="unit-test-reservation"
+            stamp=str(int(time.time()))
+            cls=handler_class(db,Mock(),secret)
+            for tag,code in [(b"",401),(b"ruigram-reserve-v1.",200)]:
+                handler=object.__new__(cls)
+                handler.path="/v1/ruigram/reserve"
+                handler.headers=Message()
+                handler.headers["Content-Length"]=str(len(raw))
+                handler.headers["X-Telesrv-Timestamp"]=stamp
+                handler.headers["X-Telesrv-Signature"]="sha256="+hmac.new(secret.encode(),stamp.encode()+b"."+tag+raw,hashlib.sha256).hexdigest()
+                handler.rfile=BytesIO(raw)
+                handler.reply=Mock()
+                handler.do_POST()
+                handler.reply.assert_called_once_with(code,{"accepted":code==200})
+            self.assertEqual(db.recipient(PREFIX+"0001"),20)
+
     def test_operator_assignment_and_limits(self):
         with tempfile.TemporaryDirectory() as d:
             db = Registry(Path(d)/"auth.sqlite")

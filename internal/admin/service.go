@@ -527,6 +527,7 @@ type AccountRatingService interface {
 }
 
 type Dependencies struct {
+	ProtectRuiNumbers      bool
 	Commands               CommandRepository
 	Restrictions           RestrictionStore
 	Auth                   AuthService
@@ -570,6 +571,7 @@ type Dependencies struct {
 }
 
 type Service struct {
+	protectRuiNumbers      bool
 	commands               CommandRepository
 	restrictions           RestrictionStore
 	auth                   AuthService
@@ -607,6 +609,9 @@ func NewService(deps Dependencies) *Service {
 }
 
 func (s *Service) Configure(deps Dependencies) *Service {
+	if deps.ProtectRuiNumbers {
+		s.protectRuiNumbers = true
+	}
 	if deps.Commands != nil {
 		s.commands = deps.Commands
 	}
@@ -1770,6 +1775,12 @@ func (s *Service) SetPhone(ctx context.Context, req SetPhoneRequest) (CommandRes
 		}
 		if u.Bot || domain.IsSystemUserID(u.ID) {
 			return CommandResult{}, domain.ErrPhoneChangeForbidden
+		}
+		// A direct operator edit must never turn another bot subscriber
+		// into the recipient of an existing account's sign-in codes.
+		managed := func(value string) bool { return len(value) == 11 && strings.HasPrefix(value, "1555000") }
+		if s.protectRuiNumbers && u.Phone != req.Phone && (managed(u.Phone) || managed(req.Phone)) {
+			return CommandResult{}, fmt.Errorf("RuiGram Auth numbers require verified ownership, use the account change-phone flow")
 		}
 		details := map[string]any{
 			"previous_phone": u.Phone,

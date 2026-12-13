@@ -159,7 +159,10 @@ type uiConfig struct {
 	// PublicBaseURL mirrors config.PublicBaseURL: its root is the server's
 	// public page (internal/web serverlanding.go), the https form of the
 	// add-server link that Share hands out.
-	PublicBaseURL string
+	PublicBaseURL  string
+	ruiOTPURL      string
+	ruiOTPSecret   string
+	ruiOTPProvider string
 }
 
 // loadConfig 通过 internal/config.Load() 加载 .env 配置文件与环境变量，
@@ -220,6 +223,9 @@ func loadConfig() (uiConfig, error) {
 		AdvertiseHost:              appCfg.AdvertiseIP,
 		ServerPort:                 serverPort,
 		PublicBaseURL:              appCfg.PublicBaseURL,
+		ruiOTPURL:                  appCfg.OTPWebhookURL,
+		ruiOTPSecret:               appCfg.OTPWebhookSecret,
+		ruiOTPProvider:             appCfg.PhoneCodeDeliveryProvider,
 	}, nil
 }
 

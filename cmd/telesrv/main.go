@@ -1824,6 +1824,7 @@ func run(logger *zap.Logger) error {
 		cfg.RatingRecomputeInterval, cfg.RatingRecomputeBatch).Run(ctx)
 	activeSessions.SetLifecycleObserver(router)
 	adminService.Configure(adminapp.Dependencies{
+		ProtectRuiNumbers:      cfg.PhoneCodeDeliveryProvider == "webhook",
 		Auth:                   authService,
 		Revoker:                router,
 		Users:                  usersService,

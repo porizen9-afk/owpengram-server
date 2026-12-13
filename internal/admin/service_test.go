@@ -1427,3 +1427,12 @@ func TestDeleteCollectibleUsernameCommand(t *testing.T) {
 		t.Fatalf("delete of invalid name = nil error, want rejection")
 	}
 }
+
+func TestRuiGramNumberCannotBypassRegistry(t *testing.T) {
+	users := &fakeUsersService{users: map[int64]domain.User{1001: {ID: 1001, Phone: "15550000389"}}}
+	svc := NewService(Dependencies{Commands: newMemoryCommandRepo(), Users: users, ProtectRuiNumbers: true})
+	_, err := svc.SetPhone(context.Background(), SetPhoneRequest{CommandMeta: CommandMeta{CommandID: "number-lock", Actor: "ops", Reason: "identity"}, UserID: 1001, Phone: "15550000444"})
+	if err == nil || users.users[1001].Phone != "15550000389" {
+		t.Fatal("operator changed a managed login identity")
+	}
+}

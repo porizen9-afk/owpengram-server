@@ -55,6 +55,10 @@ class Registry:
                 );
                 CREATE INDEX IF NOT EXISTS recent_deliveries_time ON recent_deliveries(created);
                 CREATE INDEX IF NOT EXISTS recent_deliveries_chat ON recent_deliveries(chat_id,created);
+                CREATE TABLE IF NOT EXISTS number_requests (
+                    digest TEXT PRIMARY KEY, chat_id INTEGER NOT NULL UNIQUE,
+                    expires INTEGER NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS settings (
                     key TEXT PRIMARY KEY, value INTEGER NOT NULL
                 );
@@ -71,6 +75,8 @@ class Registry:
             existing = db.execute("SELECT phone FROM accounts WHERE chat_id=?", (chat_id,)).fetchone()
             if existing:
                 return existing[0]
+            if db.execute("SELECT 1 FROM number_requests WHERE chat_id=? AND expires>?",(chat_id,int(time.time()))).fetchone():
+                raise RuntimeError("reservation pending")
             if db.execute("SELECT count(*) FROM accounts").fetchone()[0] >= SLOTS:
                 raise RuntimeError("internal number pool is full")
             start = secrets.randbelow(SLOTS)
@@ -90,6 +96,38 @@ class Registry:
             db.execute("INSERT OR IGNORE INTO accounts(chat_id,phone) VALUES(?,?)", (chat_id,phone))
             if not db.execute("SELECT 1 FROM accounts WHERE chat_id=? AND phone=?", (chat_id,phone)).fetchone():
                 raise ValueError("chat or number already assigned")
+
+    def request_number(self, chat_id):
+        if type(chat_id) is not int or chat_id <= 0:
+            raise ValueError("private chat required")
+        ticket = secrets.token_hex(8).upper()
+        digest = hashlib.sha256(ticket.encode()).hexdigest()
+        now = int(time.time())
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("DELETE FROM number_requests WHERE expires <= ?", (now,))
+            if db.execute("SELECT 1 FROM accounts WHERE chat_id=?", (chat_id,)).fetchone():
+                return None
+            db.execute("INSERT INTO number_requests VALUES(?,?,?) ON CONFLICT(chat_id) DO UPDATE SET digest=excluded.digest,expires=excluded.expires",
+                       (digest, chat_id, now+600))
+        return ticket
+
+    def assign_requested(self, ticket, phone, dry_run):
+        if (type(dry_run) is not bool or not isinstance(ticket,str) or not re.fullmatch(r"[A-F0-9]{16}",ticket)
+                or not isinstance(phone,str) or not re.fullmatch(PREFIX + r"[0-9]{4}",phone)):
+            raise ValueError("invalid request")
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT chat_id FROM number_requests WHERE digest=? AND expires>?",
+                             (hashlib.sha256(ticket.encode()).hexdigest(), int(time.time()))).fetchone()
+            if not row:
+                raise ValueError("unknown or expired ticket")
+            existing = db.execute("SELECT chat_id,phone FROM accounts WHERE chat_id=? OR phone=?",
+                                  (row[0],phone)).fetchall()
+            if existing and existing != [(row[0],phone)]:
+                raise ValueError("chat or number already assigned")
+            if not dry_run and not existing:
+                db.execute("INSERT INTO accounts(chat_id,phone) VALUES(?,?)",(row[0],phone))
 
     def recipient(self, phone):
         with self.db() as db:
@@ -188,12 +226,20 @@ class Bot:
                     message = update.get("message", {})
                     chat = message.get("chat", {})
                     text = message.get("text", "")
-                    if chat.get("type") == "private" and chat.get("id") == message.get("from", {}).get("id") and text.split(" ",1)[0].split("@",1)[0] in ("/start","/number"):
+                    private = chat.get("type") == "private" and chat.get("id") == message.get("from", {}).get("id")
+                    command = text.split(" ",1)[0].split("@",1)[0]
+                    if private and (command == "/reserve" or text == "/start reserve"):
+                        ticket = registry.request_number(chat["id"])
+                        if ticket:
+                            self.send(chat["id"], "Заявка на внутренний номер RuiGram — "+ticket+"\nПередайте администратору только номер этой заявки. Действует 10 минут. Никогда не передавайте коды входа. После подтверждения запросите /number.")
+                        else:
+                            self.send(chat["id"], "Номер уже назначен. Посмотреть его можно через /number.")
+                    elif private and command in ("/start","/number"):
                         try:
                             phone = registry.allocate(chat["id"])
                             self.send(chat["id"], "Ваш внутренний номер RuiGram: +"+phone+"\nВведите его в RuiGram. Код входа придёт сюда. Это не телефонный номер и не аккаунт Telegram. Никому не сообщайте коды.")
                         except RuntimeError:
-                            self.send(chat["id"], "Выдача номера сейчас недоступна.")
+                            self.send(chat["id"], "Выдача номера сейчас недоступна. Если у вас есть заявка, дождитесь подтверждения или истечения 10 минут.")
                     registry.set_offset(update["update_id"]+1)
             except Exception:
                 # Exceptions may embed the Bot API URL/token: never print them.
@@ -254,7 +300,8 @@ def handler_class(registry, bot, secret):
                 self.reply(404,{"ok":False})
 
         def do_POST(self):
-            if self.path != "/v1/otp/deliveries":
+            reservation = self.path == "/v1/ruigram/reserve"
+            if not reservation and self.path != "/v1/otp/deliveries":
                 self.reply(404,{"accepted":False})
                 return
             try:
@@ -270,8 +317,14 @@ def handler_class(registry, bot, secret):
                 if len(raw) != size:
                     self.reply(400,{"accepted":False})
                     return
-                if not verify_signature(secret,self.headers.get("X-Telesrv-Timestamp"),raw,self.headers.get("X-Telesrv-Signature")):
+                signed = b"ruigram-reserve-v1."+raw if reservation else raw
+                if not verify_signature(secret,self.headers.get("X-Telesrv-Timestamp"),signed,self.headers.get("X-Telesrv-Signature")):
                     self.reply(401,{"accepted":False})
+                    return
+                if reservation:
+                    request = json.loads(raw)
+                    registry.assign_requested(request["ticket"],request["phone"],request["dry_run"])
+                    self.reply(200,{"accepted":True})
                     return
                 delivery_id, phone, code = parse_delivery(raw,self.headers.get("Idempotency-Key"))
                 chat = registry.recipient(phone)
