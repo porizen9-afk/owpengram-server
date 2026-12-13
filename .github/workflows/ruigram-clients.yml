@@ -91,6 +91,17 @@ jobs:
     if: always() && !cancelled() && (needs.apk.result == 'success' || needs.apk.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 22
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ruigram
+          POSTGRES_DB: ruigram_test
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        ports: ['5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 15
     permissions:
       actions: read
       contents: read
@@ -118,6 +129,46 @@ jobs:
           grep "^package: name='com.ruigram.messenger'" "$RUNNER_TEMP/package.txt"
           grep "^native-code:" "$RUNNER_TEMP/package.txt"
           cp apk/SHA256SUMS apk/source-commit.txt results/
+      - name: Fetch the matching tested Linux server
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49097818610
+          name: RuiGram-VPS-linux-amd64
+          path: server
+      - name: Start fresh RuiGram for the Android client
+        working-directory: server
+        env:
+          TELESRV_POSTGRES_DSN: postgres://ruigram:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:${{ job.services.postgres.ports[5432] }}/ruigram_test?sslmode=disable
+          TELESRV_POSTGRES_MODE: external
+          TELESRV_LISTEN: 127.0.0.1:2398
+          TELESRV_ADMIN_API_ADDR: 127.0.0.1:2526
+          TELESRV_TURN_ENABLE: 'false'
+          TELESRV_SFU_ENABLE: 'false'
+          TELESRV_STICKER_SEED_MAX_SETS: '2'
+          GOMAXPROCS: '2'
+        run: |
+          set -euo pipefail
+          umask 077
+          sha256sum -c SHA256SUMS
+          tar -xzf owpengram-server-ruigram-test-linux-amd64.tar.gz --strip-components=1
+          cp .env.example .env
+          export TELESRV_ADMIN_API_TOKEN="$(openssl rand -hex 32)"
+          export TELESRV_ADMIN_UI_PASSWORD="$(openssl rand -hex 32)"
+          export TELESRV_ADMIN_SESSION_KEY="$(openssl rand -hex 32)"
+          export TELESRV_DEV_AUTH_CODE="$(shuf -i 100000-999999 -n1)"
+          ./bin/owpengram-server > "$RUNNER_TEMP/ruigram.log" 2>&1 &
+          backend=$!
+          echo "$backend" > "$RUNNER_TEMP/ruigram.pid"
+          for n in {1..150}; do
+            kill -0 "$backend" || exit 1
+            if curl -sf http://127.0.0.1:2398/owpengram/server-info > "$RUNNER_TEMP/info.json"; then
+              jq -e '.name=="RuiGram"' "$RUNNER_TEMP/info.json"
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
       - name: Install Android 15 and start a fresh emulator
         shell: bash
         run: |
@@ -174,11 +225,65 @@ jobs:
           adb exec-out screencap -p > results/launch.png
           test -s results/launch.png
           adb shell getprop ro.build.version.sdk > results/api-level.txt
+      - name: Exercise Android server discovery and MTProto handshake
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb reverse tcp:2398 tcp:2398
+          python3 - <<'PY'
+          import re, subprocess, time, xml.etree.ElementTree as ET
+          from pathlib import Path
+          def adb(*args):
+              return subprocess.check_output(['adb', *map(str, args)], timeout=25)
+          def screen(name):
+              Path('results', name+'.png').write_bytes(adb('exec-out','screencap','-p'))
+          def locate(pattern, label, timeout=30):
+              end=time.monotonic()+timeout
+              while time.monotonic()<end:
+                  time.sleep(1)
+                  try:
+                      adb('shell','uiautomator','dump','/sdcard/ruigram.xml')
+                      root=ET.fromstring(adb('exec-out','cat','/sdcard/ruigram.xml'))
+                  except (subprocess.CalledProcessError, ET.ParseError):
+                      continue
+                  for item in root.iter('node'):
+                      values=[item.get(k,'') for k in ('text','content-desc','hint')]
+                      if not any(re.search(pattern, v, re.I) for v in values):
+                          continue
+                      x,y,r,b=map(int,re.findall(r'\d+', item.get('bounds')))
+                      if r>x and b>y:
+                          print('Found', label, flush=True)
+                          return ((x+r)//2,(y+b)//2)
+              screen('last-state')
+              raise RuntimeError('No matching control at '+label)
+          def tap(pattern,label):
+              adb('shell','input','tap',*locate(pattern,label))
+          tap(r'start messaging','start')
+          tap(r'add a server','server selection')
+          tap(r'address.*host','server address')
+          adb('shell','input','text','127.0.0.1:2398')
+          time.sleep(3)
+          adb('shell','input','keyevent','KEYCODE_BACK')
+          locate(r'^RuiGram$', 'name from local server')
+          screen('discovered')
+          tap(r'^save( server)?$', 'save')
+          locate(r'Online', 'TCP reachability')
+          screen('online')
+          tap(r'^join$', 'connect')
+          locate(r'phone number|your phone|choose a country|select country','login after key exchange',50)
+          screen('login')
+          PY
+      - name: Stop local RuiGram
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/ruigram.pid"; then kill "$(cat "$RUNNER_TEMP/ruigram.pid")" || true; fi
       - name: Stop emulator
         if: always()
         run: |
           "$ANDROID_HOME/platform-tools/adb" emu kill || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: RuiGram-Android-launch
           path: results/
