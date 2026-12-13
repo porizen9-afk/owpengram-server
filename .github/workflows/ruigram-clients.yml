@@ -100,7 +100,7 @@ jobs:
           POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
         ports: ['5432']
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U ruigram -d ruigram_test"
           --health-interval 5s --health-timeout 5s --health-retries 15
     permissions:
       actions: read
@@ -214,14 +214,24 @@ jobs:
           adb install -t apk/RuiGram-Android.apk
           component="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$app" | tr -d '\r' | tail -1)"
           [[ "$component" == "$app/"* ]]
-          adb shell am start -W -n "$component" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER > results/start.txt
-          grep -q 'Status: ok' results/start.txt
+          # am start -W can time out after 10s on a loaded runner. Require
+          # actual resumed activity and a stable process before driving UI.
+          trap 'adb exec-out screencap -p > results/start-failure.png || true' ERR
+          adb shell am start -n "$component" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER > results/start.txt
+          foreground() {
+            adb shell dumpsys activity activities > "$RUNNER_TEMP/activity.txt"
+            grep -Ei 'topResumedActivity|mResumedActivity|ResumedActivity' "$RUNNER_TEMP/activity.txt" | grep -F "$app/" > results/foreground.txt
+          }
+          for n in {1..45}; do
+            if foreground && adb shell pidof "$app" >/dev/null; then break; fi
+            sleep 2
+          done
+          foreground
           pid="$(adb shell pidof "$app" | tr -d '\r')"
           test -n "$pid"
           sleep 15
           test "$(adb shell pidof "$app" | tr -d '\r')" = "$pid"
-          adb shell dumpsys activity activities > "$RUNNER_TEMP/activity.txt"
-          grep -Ei 'topResumedActivity|mResumedActivity|ResumedActivity' "$RUNNER_TEMP/activity.txt" | grep -F "$app/" > results/foreground.txt
+          foreground
           adb exec-out screencap -p > results/launch.png
           test -s results/launch.png
           adb shell getprop ro.build.version.sdk > results/api-level.txt
@@ -270,6 +280,11 @@ jobs:
           tap(r'^save( server)?$', 'save')
           locate(r'Online', 'TCP reachability')
           screen('online')
+          # The Android connectivity monitor needs an active network for MTProto.
+          # The emulator has no accounts and the sole selected address is loopback.
+          adb('shell','cmd','connectivity','airplane-mode','disable')
+          adb('shell','svc','wifi','enable')
+          time.sleep(4)
           tap(r'^join$', 'connect')
           locate(r'phone number|your phone|choose a country|select country','login after key exchange',50)
           screen('login')
