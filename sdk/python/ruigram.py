@@ -1,12 +1,14 @@
 """Small synchronous client for the independent RuiGram Bot API (Python 3.10+)."""
+import hmac
 import http.client
 import json
 import mimetypes
 import os
 import re
 import secrets
+import time
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 
 class BotError(Exception):
@@ -28,6 +30,39 @@ class Bot:
             raise ValueError("Use HTTPS or a loopback Bot API")
         self._url = url
         self._path = url.path.rstrip("/") + "/bot" + token + "/"
+        self._app_key = hmac.digest(b"WebAppData", token.encode(), "sha256")
+
+    def verify_init_data(self, raw):
+        """Validate RuiGram's tgWebAppData on the bot backend, before trusting user.id."""
+        try:
+            if (not isinstance(raw, str) or not 1 <= len(raw) <= 16384 or
+                    not raw.isascii() or re.search(r"%(?![0-9A-Fa-f]{2})", raw)):
+                raise ValueError
+            fields = {}
+            for name, value in parse_qsl(raw, keep_blank_values=True, strict_parsing=True,
+                                         errors="strict", max_num_fields=16):
+                if (name in fields or not re.fullmatch(r"[a-z_]+", name)
+                        or "\n" in value or "\r" in value):
+                    raise ValueError
+                fields[name] = value
+            signature = fields.pop("hash")
+            if not re.fullmatch("[0-9a-f]{64}", signature):
+                raise ValueError
+            check = "\n".join(f"{key}={fields[key]}" for key in sorted(fields))
+            digest = hmac.digest(self._app_key, check.encode(), "sha256")
+            if not hmac.compare_digest(digest, bytes.fromhex(signature)):
+                raise ValueError
+            issued = int(fields["auth_date"])
+            if (not -30 <= int(time.time()) - issued <= 300 or
+                    not re.fullmatch("-?[1-9][0-9]{0,18}", fields["query_id"])):
+                raise ValueError
+            user = json.loads(fields["user"])
+            if (not isinstance(user, dict) or type(user.get("id")) is not int
+                    or not 0 < user["id"] < 2**53):
+                raise ValueError
+            return dict(fields, auth_date=issued, user=user)
+        except (ValueError, KeyError, TypeError, RecursionError):
+            raise ValueError("Invalid or expired RuiGram Mini App data") from None
 
     def call(self, method, *, upload=None, **params):
         if not re.fullmatch("[a-zA-Z]+", method):
