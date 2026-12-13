@@ -261,11 +261,8 @@ func (s *MessageStore) sendPrivateTextOnce(ctx context.Context, req domain.SendP
 
 	// 事务级 advisory lock 串行化涉及收发双方的并发写，在任何行锁之前获取，消除 watermark/dialog
 	// 行锁的 AB-BA 死锁（A↔B 反向并发 send/read/edit）。
-	if err := lockUsersForUpdate(ctx, tx, req.SenderUserID, req.RecipientUserID); err != nil {
-		return domain.SendPrivateTextResult{}, fmt.Errorf("lock send users: %w", err)
-	}
-	if err := lockDispatchOutboxAppendFences(ctx, tx, []int64{req.SenderUserID, req.RecipientUserID}); err != nil {
-		return domain.SendPrivateTextResult{}, fmt.Errorf("lock send dispatch append fences: %w", err)
+	if err := lockPrivateSendUsersAndOutbox(ctx, tx, req.SenderUserID, req.RecipientUserID); err != nil {
+		return domain.SendPrivateTextResult{}, fmt.Errorf("lock send users and dispatch lanes: %w", err)
 	}
 	if hooks.before != nil || req.ReplyTo != nil {
 		// The preflight above cannot observe another first request until it commits.
@@ -943,6 +940,25 @@ func appendNewMessageEvent(ctx context.Context, q *sqlcgen.Queries, msg domain.M
 		return fmt.Errorf("append new message event: %w", err)
 	}
 	return nil
+}
+
+// Keep the lock order shared by sends, edits and deletes. The ordered
+// subquery completes before the volatile lock calls, so one round trip
+// acquires all exclusive user locks before any shared dispatch fences.
+func lockPrivateSendUsersAndOutbox(ctx context.Context, tx pgx.Tx, sender, recipient int64) error {
+	ids := normalizedUserLaneIDs([]int64{sender, recipient})
+	_, err := tx.Exec(ctx, `
+SELECT CASE WHEN phase = 1 THEN pg_advisory_xact_lock(user_id)
+            ELSE pg_advisory_xact_lock_shared(dispatch_outbox_lane_advisory_key(user_id))
+       END
+FROM (
+  SELECT phase, user_id
+  FROM (VALUES (1), (2)) AS phases(phase)
+  CROSS JOIN unnest($1::bigint[]) AS users(user_id)
+  ORDER BY phase, user_id
+  OFFSET 0
+) AS ordered_locks`, ids)
+	return err
 }
 
 // lockUsersForUpdate 在事务开始处用事务级 advisory lock 串行化所有涉及指定用户的并发写事务。

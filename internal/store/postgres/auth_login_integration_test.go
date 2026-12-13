@@ -18,7 +18,7 @@ func TestAuthSignUpWritesOfficialLoginMessagePostgres(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 
-	phone := fmt.Sprintf("1555%d31", time.Now().UnixNano())
+	phone := fmt.Sprintf("155531%05d", time.Now().UnixNano()%100000)
 	t.Cleanup(func() {
 		_, _ = pool.Exec(ctx, "DELETE FROM users WHERE phone = $1", phone)
 	})
@@ -78,8 +78,9 @@ func TestAuthSignUpWritesOfficialLoginMessagePostgres(t *testing.T) {
 	if len(list.Dialogs) != 1 || list.Dialogs[0].Peer.ID != domain.OfficialSystemUserID {
 		t.Fatalf("dialogs = %+v, want official login dialog", list.Dialogs)
 	}
-	if len(list.Messages) != 1 || list.Messages[0].ID != msg.ID || !strings.Contains(list.Messages[0].Body, "Login code: 12345") {
-		t.Fatalf("messages = %+v, want returned login message", list.Messages)
+	if len(list.Messages) != 1 || list.Messages[0].ID != msg.ID+1 || !strings.Contains(list.Messages[0].Body, "Welcome to") ||
+		list.Dialogs[0].TopMessage != list.Messages[0].ID || list.Dialogs[0].UnreadCount != 2 {
+		t.Fatalf("messages = %+v, want welcome after login message and both unread", list.Messages)
 	}
 	if len(list.Users) != 1 || list.Users[0].ID != domain.OfficialSystemUserID || !list.Users[0].Verified || !list.Users[0].Support {
 		t.Fatalf("users = %+v, want official support user", list.Users)
@@ -90,7 +91,7 @@ func TestAuthSendCodeOfficialLoginMessagePreservesReadWatermarkBeforeSignInPostg
 	pool := testPool(t)
 	ctx := context.Background()
 
-	phone := fmt.Sprintf("1555%d32", time.Now().UnixNano())
+	phone := fmt.Sprintf("155532%05d", time.Now().UnixNano()%100000)
 	t.Cleanup(func() {
 		_, _ = pool.Exec(ctx, "DELETE FROM users WHERE phone = $1", phone)
 	})
@@ -145,8 +146,10 @@ func TestAuthSendCodeOfficialLoginMessagePreservesReadWatermarkBeforeSignInPostg
 	if err != nil {
 		t.Fatalf("ReadHistory first login message: %v", err)
 	}
-	if read.MaxID != first.ID || read.StillUnreadCount != 0 {
-		t.Fatalf("read first login message = %+v, want max_id %d unread 0", read, first.ID)
+	// Both the code and the welcome message are now read.
+	watermark := first.ID + 1
+	if read.MaxID != watermark || read.StillUnreadCount != 0 {
+		t.Fatalf("read first login message = %+v, want max_id %d unread 0", read, watermark)
 	}
 
 	assertOfficialDialog := func(wantTop, wantRead, wantUnread int) {
@@ -181,12 +184,13 @@ FROM target`, u.ID, domain.OfficialSystemUserID).Scan(&top, &readMax, &unread, &
 		}
 	}
 
+	assertOfficialDialog(watermark, watermark, 0)
 	hash, err = svc.SendCode(ctx, phone)
 	if err != nil {
 		t.Fatalf("SendCode signin second: %v", err)
 	}
-	secondID := first.ID + 1
-	assertOfficialDialog(secondID, first.ID, 1)
+	secondID := watermark + 1
+	assertOfficialDialog(secondID, watermark, 1)
 	_, lateSecond, needSignUp, err := svc.SignIn(ctx, domain.Authorization{AuthKeyID: authKeyID}, phone, hash, "12345")
 	if err != nil || needSignUp {
 		t.Fatalf("SignIn second needSignUp=%v err=%v", needSignUp, err)
@@ -194,14 +198,14 @@ FROM target`, u.ID, domain.OfficialSystemUserID).Scan(&top, &readMax, &unread, &
 	if lateSecond.ID != 0 {
 		t.Fatalf("SignIn second returned late login message %+v, want zero", lateSecond)
 	}
-	assertOfficialDialog(secondID, first.ID, 1)
+	assertOfficialDialog(secondID+1, watermark, 2)
 
 	hash, err = svc.SendCode(ctx, phone)
 	if err != nil {
 		t.Fatalf("SendCode signin third: %v", err)
 	}
-	thirdID := first.ID + 2
-	assertOfficialDialog(thirdID, first.ID, 2)
+	thirdID := secondID + 2
+	assertOfficialDialog(thirdID, watermark, 3)
 	_, lateThird, needSignUp, err := svc.SignIn(ctx, domain.Authorization{AuthKeyID: authKeyID}, phone, hash, "12345")
 	if err != nil || needSignUp {
 		t.Fatalf("SignIn third needSignUp=%v err=%v", needSignUp, err)
@@ -209,5 +213,5 @@ FROM target`, u.ID, domain.OfficialSystemUserID).Scan(&top, &readMax, &unread, &
 	if lateThird.ID != 0 {
 		t.Fatalf("SignIn third returned late login message %+v, want zero", lateThird)
 	}
-	assertOfficialDialog(thirdID, first.ID, 2)
+	assertOfficialDialog(thirdID+1, watermark, 4)
 }

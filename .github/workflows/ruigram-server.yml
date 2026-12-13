@@ -54,9 +54,7 @@ jobs:
       - name: Validate PostgreSQL on a fresh database
         env:
           TELESRV_TEST_POSTGRES_DSN: postgres://ruigram:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:${{ job.services.postgres.ports[5432] }}/ruigram_test?sslmode=disable
-        run: |
-          go test ./internal/store/postgres -count=1 -timeout=5m -run 'Test.*(AccountDeletion|AccountLifecycle|AccountFreeze|LoginCodeDelivery|BotStore|GiftPack|StarGift|ResaleListing|StarsLedger|ConcurrentRuiGram|LangPackSeedReconciliationPostgres|LangPackStreamFailureRollsBack)'
-          go test ./internal/store/postgres -count=1 -timeout=5m -run '^Test(AuthorizationStore|BotAPI|ChannelStore|PublicChannel|MediaStore|UploadedMedia|SendPrivateGrouped|SendChannelGrouped|SendPrivateViaBot|SetMessageReactions|Moderation|Premium|Sticker|AccountFreeze|UserProfile|RuiGram|AlbumGroup|DialogStore|MessageSearch|Photo|Stars|ReadModelChangeListener|MessageStoreRoundTrip|Contacts|ContactStore|Pinned|StarGift|ResaleListing)'
+        run: go test ./internal/store/postgres -count=1 -timeout=15m
       - name: Validate server packages
         run: go test ./internal/config ./internal/webclient ./internal/app/{auth,bots,stars,users,langpack,files,account,contacts,help} ./internal/admin ./internal/adminapi ./internal/rpc ./internal/botapi ./internal/app/giftpack ./internal/app/stargifts ./cmd/telesrv-admin
       - name: Regression tests for transport admission and resource budgets

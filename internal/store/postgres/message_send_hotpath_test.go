@@ -109,3 +109,28 @@ WHERE target_user_id=$1`, sender.ID).Scan(&excludeAuthKeyID, &excludeSessionID);
 		t.Fatalf("sender exclusion = %d/%d, want exact auth key/session", excludeAuthKeyID, excludeSessionID)
 	}
 }
+
+func TestPrivateSendLocksBothUsersAndDispatchLanes(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if err := lockPrivateSendUsersAndOutbox(ctx, tx, 5123, 3123); err != nil {
+		t.Fatal(err)
+	}
+	// A second connection can append under a shared fence. It must not be
+	// able to update either user or obtain an exclusive dispatch fence.
+	for _, id := range []int64{3123, 5123} {
+		var user, writer, reader bool
+		err := pool.QueryRow(ctx, `
+SELECT pg_try_advisory_xact_lock($1::bigint),
+       pg_try_advisory_xact_lock(dispatch_outbox_lane_advisory_key($1::bigint)),
+       pg_try_advisory_xact_lock_shared(dispatch_outbox_lane_advisory_key($1::bigint))`, id).Scan(&user, &writer, &reader)
+		if err != nil || user || writer || !reader {
+			t.Fatalf("locks for %d: user=%t writer=%t reader=%t err=%v", id, user, writer, reader, err)
+		}
+	}
+}

@@ -125,8 +125,10 @@ func TestPostgresAdmissionReservesCapacityBeforeOpeningBackend(t *testing.T) {
 	if err := observer.QueryRow(ctx, `
 SELECT
   (SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()),
-  (SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = $1::oid AND granted),
-  (SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid = $2::oid AND granted)`,
+  (SELECT count(*) FROM pg_locks WHERE database = (SELECT oid FROM pg_database WHERE datname=current_database())
+   AND locktype = 'advisory' AND classid = $1::oid AND granted),
+  (SELECT count(*) FROM pg_locks WHERE database = (SELECT oid FROM pg_database WHERE datname=current_database())
+   AND locktype = 'advisory' AND classid = $2::oid AND granted)`,
 		uint32(postgresAdmissionReservationLockClass), uint32(postgresAdmissionLockClass),
 	).Scan(&afterBackends, &reservations, &owners); err != nil {
 		t.Fatalf("inspect reserved capacity: %v", err)

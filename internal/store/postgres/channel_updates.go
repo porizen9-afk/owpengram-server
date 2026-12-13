@@ -36,6 +36,15 @@ func (s *ChannelStore) listChannelDifferenceAttempt(ctx context.Context, req dom
 	if err != nil {
 		return domain.ChannelDifference{}, false, err
 	}
+	if req.Pts > channel.Pts && s.rowCache != nil {
+		// Delivery can outrun the commit notification that invalidates the
+		// cached channel. Recheck access and the cursor together against
+		// PostgreSQL once, without evicting shared rows for bogus cursors.
+		fresh := *s
+		fresh.rowCache, fresh.memberCache, fresh.dialogCache = nil, nil, nil
+		fresh.topMsgCache, fresh.differenceCache = nil, nil
+		return fresh.listChannelDifferenceAttempt(ctx, req)
+	}
 	if req.Pts < 0 || req.Pts > channel.Pts {
 		return domain.ChannelDifference{}, false, domain.ErrPersistentTimestamp
 	}
