@@ -300,8 +300,8 @@ func BotFatherUser() User {
 	u := User{
 		ID:             BotFatherUserID,
 		AccessHash:     BotFatherAccessHash,
-		FirstName:      "BotFather",
-		Username:       "BotFather",
+		FirstName:      "RuiFather",
+		Username:       "RuiFather",
 		Verified:       true,
 		Bot:            true,
 		BotInfoVersion: 1,
@@ -489,6 +489,9 @@ func SystemUserIDs() []int64 {
 // MinCollectibleUsernameLength's 4-character floor for an ordinary lookup).
 func SystemUserByUsername(username string) (User, bool) {
 	username = NormalizeUsername(username)
+	if strings.EqualFold(username, "botfather") {
+		return BotFatherUser(), true
+	}
 	if username == "" {
 		return User{}, false
 	}

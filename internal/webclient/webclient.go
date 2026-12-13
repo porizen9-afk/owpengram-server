@@ -115,7 +115,7 @@ type entry struct {
 // compressing one never makes a request for another wait.
 type slot struct {
 	once  sync.Once
-	entry *entry // nil: does not exist
+	entry *entry
 }
 
 type handler struct {
@@ -192,7 +192,15 @@ func (h *handler) load(name string) *entry {
 
 	// A page asks for hundreds of files at once on a cold start. The map lock
 	// above is held only to find the slot; the work happens here, per file.
-	s.once.Do(func() { s.entry = h.read(name) })
+	s.once.Do(func() {
+		s.entry = h.read(name)
+		// Untrusted paths have unbounded cardinality. Retain only real assets.
+		if s.entry == nil {
+			h.mu.Lock()
+			delete(h.slots, name)
+			h.mu.Unlock()
+		}
+	})
 	return s.entry
 }
 

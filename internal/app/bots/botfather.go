@@ -22,6 +22,7 @@ import (
 // 写入 BotFather 的回复（完整 SendPrivateText 链路：双盒+事件+outbox 推送）。
 
 const (
+	botFatherCmdDelete         = "deletebot"
 	botFatherCmdNewBot         = "newbot"
 	botFatherCmdToken          = "token"
 	botFatherCmdRevoke         = "revoke"
@@ -51,12 +52,13 @@ const (
 )
 
 func botFatherHelpText() string {
-	return `I can help you create and manage ` + branding.ProductName() + ` bots.
+	return `RuiFather — I can help you create and manage ` + branding.ProductName() + ` bots.
 
 You can control me by sending these commands:
 
 /newbot - create a new bot
 /mybots - list your bots
+/deletebot - permanently delete a bot after confirmation
 /token - show a bot's token
 /revoke - revoke a bot's token
 /setname - change a bot's name
@@ -220,7 +222,7 @@ func (s *Service) botReplyRandomID() int64 {
 // 带斜杠的命令列表会被截成命令名 "start" 静默销毁整个流程。
 var botFatherGlobalCommands = map[string]bool{
 	"start": true, "help": true, "cancel": true, botFatherCmdDone: true,
-	botFatherCmdNewBot: true, "mybots": true,
+	botFatherCmdDelete: true, botFatherCmdNewBot: true, "mybots": true,
 	botFatherCmdToken: true, botFatherCmdRevoke: true,
 	botFatherCmdSetName: true, botFatherCmdSetDescription: true, botFatherCmdSetAbout: true,
 	botFatherCmdSetCommands: true, botFatherCmdSetInline: true, botFatherCmdSetInlineGeo: true,
@@ -272,6 +274,7 @@ func (s *Service) handleBotFather(ctx context.Context, userID int64, text string
 
 // pickerCommands 是「先选 bot」的命令集（choose step 后按命令分流）。
 var pickerPrompts = map[string]string{
+	botFatherCmdDelete:         "Choose a bot to delete. Send its username:",
 	botFatherCmdToken:          "Choose a bot to generate a token for. Send the bot's username:",
 	botFatherCmdRevoke:         "Choose a bot to revoke the token of. Send the bot's username:",
 	botFatherCmdSetName:        "Choose a bot to change the name of. Send the bot's username:",
@@ -378,7 +381,7 @@ func (s *Service) handleBotFatherCommand(ctx context.Context, userID int64, cmd 
 			return botReply{Text: "You don't have any bots yet. Use /newbot to create one."}
 		}
 		return botReply{Text: "Here are your bots:\n\n@" + strings.Join(usernames, "\n@")}
-	case botFatherCmdToken, botFatherCmdRevoke,
+	case botFatherCmdDelete, botFatherCmdToken, botFatherCmdRevoke,
 		botFatherCmdSetName, botFatherCmdSetDescription, botFatherCmdSetAbout,
 		botFatherCmdSetCommands, botFatherCmdSetInline, botFatherCmdSetInlineGeo,
 		botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy,
@@ -395,6 +398,8 @@ func (s *Service) handleBotFatherCommand(ctx context.Context, userID int64, cmd 
 // valuePrompts 是选中 bot 后、value step 的收值提示（按命令）。
 func valuePrompt(cmd, username string) string {
 	switch cmd {
+	case botFatherCmdDelete:
+		return fmt.Sprintf("Deleting @%s permanently revokes its token and sessions. To confirm within five minutes, send DELETE @%s or /cancel.", username, username)
 	case botFatherCmdSetName:
 		return fmt.Sprintf("OK. Send me the new name for @%s.", username)
 	case botFatherCmdSetDescription:
@@ -562,7 +567,7 @@ func (s *Service) handleChooseBot(ctx context.Context, state domain.BotChatState
 		}
 		head := fmt.Sprintf("Telegram Login is now enabled for @%s.\nClient ID: %s\nSave this Client Secret; it will only be shown once:\n", chosen.Username, credentials.Client.ClientID)
 		return tokenReply(head, credentials.Secret, "\n\n"+prompt)
-	case botFatherCmdSetName, botFatherCmdSetDescription, botFatherCmdSetAbout,
+	case botFatherCmdDelete, botFatherCmdSetName, botFatherCmdSetDescription, botFatherCmdSetAbout,
 		botFatherCmdSetCommands, botFatherCmdSetInline, botFatherCmdSetInlineGeo,
 		botFatherCmdSetJoinGroups, botFatherCmdSetPrivacy:
 		// 选中 bot 后进入收值 step，把目标 bot 暂存进 Draft。
@@ -572,6 +577,9 @@ func (s *Service) handleChooseBot(ctx context.Context, state domain.BotChatState
 		}
 		state.Draft[botFatherDraftBotID] = strconv.FormatInt(chosen.ID, 10)
 		state.Draft[botFatherDraftBotUsername] = chosen.Username
+		if state.Command == botFatherCmdDelete {
+			state.Draft["expires"] = strconv.FormatInt(time.Now().Add(5*time.Minute).Unix(), 10)
+		}
 		if err := s.bots.UpsertBotChatState(ctx, state); err != nil {
 			s.log.Error("botfather: save chat state", zap.Int64("user_id", state.UserID), zap.Error(err))
 			return internalReply()
@@ -605,6 +613,21 @@ func (s *Service) handleSetValue(ctx context.Context, state domain.BotChatState,
 		err   error
 	)
 	switch state.Command {
+	case botFatherCmdDelete:
+		until, _ := strconv.ParseInt(state.Draft["expires"], 10, 64)
+		if time.Now().Unix() >= until || username == "" {
+			s.clearState(ctx, state.UserID)
+			return botReply{Text: "Confirmation expired. Start /deletebot again."}
+		}
+		if text != "DELETE @"+username {
+			return s.stepPrompt(state)
+		}
+		defer s.clearState(ctx, state.UserID)
+		if err := s.deleteOwnedBot(ctx, state.UserID, botID); err != nil {
+			s.log.Warn("RuiFather: cannot delete bot", zap.Int64("bot_user_id", botID), zap.Error(err))
+			return botReply{Text: "Could not confirm deletion. Check /mybots before retrying."}
+		}
+		return botReply{Text: "Deleted @" + username + "."}
 	case botFatherCmdSetName:
 		_, err = s.SetBotInfo(ctx, botID, domain.BotInfoUpdate{SetName: true, Name: text})
 		reply = okReply(err, fmt.Sprintf("Success! Name updated for @%s.", username), "Sorry, that name is invalid. Please try a different one.")

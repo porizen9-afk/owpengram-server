@@ -165,25 +165,20 @@ func (s *Service) ClaimMonthly(ctx context.Context, userID, amount int64, cooldo
 	return s.store.ClaimMonthly(ctx, userID, amount, int(s.now().Unix()), cooldown)
 }
 
-// GuardStartingGrant withholds the one-time starting grant for a brand new
-// account when deviceModel+systemVersion+platform+ip already received a
-// grant or claim on a DIFFERENT account (see
-// store.StarsStore.DeviceFingerprintGranted). Call it once, right after
-// SignUp binds the new account's authorization -- see app/auth.Service's
-// starsGrantGuard dependency, the only caller. Returns withheld=true when
-// the grant was blocked (and the notifier, if set, was told); an unknown
-// fingerprint (empty deviceModel or ip -- bot-imported sessions, missing
-// client info) or a disabled/unconfigured guard always lets the grant
-// proceed normally through the existing lazy EnsureGrant path.
+// GuardStartingGrant settles the one-time bonus immediately after signup.
+// The existing lazy path still covers older accounts and interrupted signups.
 func (s *Service) GuardStartingGrant(ctx context.Context, userID int64, deviceModel, systemVersion, platform, ip string) (withheld bool, err error) {
-	if s == nil || s.store == nil || !s.antiFarmGuard || s.grantAmount <= 0 {
+	if s == nil || s.store == nil || s.grantAmount <= 0 {
 		return false, nil
 	}
-	if deviceModel == "" || ip == "" {
-		return false, nil
+	if s.antiFarmGuard && deviceModel != "" && ip != "" {
+		withheld, err = s.store.DeviceFingerprintGranted(ctx, userID, deviceModel, systemVersion, platform, ip, s.antiFarmThresh)
+		if err != nil {
+			return false, err
+		}
 	}
-	dup, err := s.store.DeviceFingerprintGranted(ctx, userID, deviceModel, systemVersion, platform, ip, s.antiFarmThresh)
-	if err != nil || !dup {
+	if !withheld {
+		_, err = s.ensureGranted(ctx, userID)
 		return false, err
 	}
 	if err := s.store.SkipStartingGrant(ctx, userID); err != nil {

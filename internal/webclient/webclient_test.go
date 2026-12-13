@@ -209,3 +209,15 @@ func TestConcurrentColdRequests(t *testing.T) {
 		t.Fatalf("slots = %d, want one per file (40)", got)
 	}
 }
+
+func TestMissesDoNotGrowCache(t *testing.T) {
+	h := testHandler().(*handler)
+	for i := 0; i < 1000; i++ {
+		if h.load(fmt.Sprintf("missing-%d.js", i)) != nil {
+			t.Fatal("unexpected file")
+		}
+	}
+	if len(h.slots) != 0 {
+		t.Fatalf("cached %d nonexistent paths", len(h.slots))
+	}
+}

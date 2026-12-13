@@ -53,29 +53,21 @@ func (s *StarsStore) EnsureGrant(ctx context.Context, userID, amount int64, date
 	out := domain.StarsBalance{UserID: userID}
 	applied := false
 	err := withTx(ctx, s.db, "ensure stars grant", func(tx pgx.Tx) error {
-		var balance int64
-		var granted bool
-		err := tx.QueryRow(ctx, `SELECT balance, granted FROM stars_balances WHERE user_id = $1 FOR UPDATE`, userID).
-			Scan(&balance, &granted)
-		switch {
-		case errors.Is(err, pgx.ErrNoRows):
-			if _, err := tx.Exec(ctx, `INSERT INTO stars_balances (user_id, balance, granted, updated_at) VALUES ($1, $2, true, now())`,
-				userID, amount); err != nil {
-				return fmt.Errorf("insert stars balance grant: %w", err)
-			}
-			out.Balance, out.Granted, applied = amount, true, true
-		case err != nil:
-			return fmt.Errorf("select stars balance for grant: %w", err)
-		case granted:
-			out.Balance, out.Granted = balance, true
-			return nil
-		default:
-			if err := tx.QueryRow(ctx, `UPDATE stars_balances SET balance = balance + $2, granted = true, updated_at = now() WHERE user_id = $1 RETURNING balance`,
-				userID, amount).Scan(&out.Balance); err != nil {
-				return fmt.Errorf("update stars balance grant: %w", err)
-			}
-			out.Granted, applied = true, true
+		// A fresh signup and the first two devices may all race on a missing row.
+		// Lock only for the actual grant. Already granted accounts never get
+		// a second transaction, even if another INSERT just committed.
+		err := tx.QueryRow(ctx, `INSERT INTO stars_balances (user_id,balance,granted,updated_at)
+            VALUES ($1,$2,true,now())
+            ON CONFLICT (user_id) DO UPDATE SET balance=stars_balances.balance+EXCLUDED.balance,
+              granted=true,updated_at=now() WHERE NOT stars_balances.granted
+            RETURNING balance`, userID, amount).Scan(&out.Balance)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return tx.QueryRow(ctx, `SELECT balance,granted FROM stars_balances WHERE user_id=$1`, userID).Scan(&out.Balance, &out.Granted)
 		}
+		if err != nil {
+			return fmt.Errorf("apply starting grant: %w", err)
+		}
+		out.Granted, applied = true, true
 		return insertStarsTxn(ctx, tx, userID, amount, domain.StarsReasonGrant, domain.Peer{}, date, "", "")
 	})
 	if err != nil {

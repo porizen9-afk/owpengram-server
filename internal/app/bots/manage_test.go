@@ -447,3 +447,46 @@ func (c *captureRevoker) PushBotCommandsChanged(_ context.Context, botUserID int
 }
 
 func (c *captureRevoker) PushStickerSetsChanged(context.Context, int64, domain.StickerSetKind) {}
+
+func (s *countingBotStore) DeleteOwnedBotAccount(ctx context.Context, owner, id int64) (domain.User, error) {
+	p, ok, err := s.GetBot(ctx, id)
+	if err != nil || !ok || p.OwnerUserID != owner {
+		return domain.User{}, domain.ErrBotNotFound
+	}
+	return s.DeleteBotAccount(ctx, id)
+}
+
+func TestRuiFatherDeleteConfirmation(t *testing.T) {
+	users := memory.NewUserStore()
+	st := &countingBotStore{BotStore: memory.NewBotStore(users)}
+	messages := memory.NewMessageStore(memory.NewDialogStore())
+	svc := NewService(users, st, messages)
+	rev := &captureRevoker{}
+	svc.SetRouterHooks(rev)
+	owner := newOwner(t, users, "+2041")
+	other := newOwner(t, users, "+2042")
+	bot := makeBot(t, svc, owner, "Test", "delete_me_bot")
+	if !errors.Is(svc.deleteOwnedBot(context.Background(), other.ID, bot.ID), domain.ErrBotNotFound) || rev.botUserID != 0 {
+		t.Fatal("non-owner could revoke sessions")
+	}
+	say := func(msg string) string { return sendToBotFather(t, svc, messages, owner, msg) }
+	say("/deletebot")
+	say("@delete_me_bot")
+	say("DELETE @another_bot")
+	say("/cancel")
+	say("DELETE @delete_me_bot")
+	if st.deleteCalls != 0 {
+		t.Fatal("deleted after cancellation or invalid confirmation")
+	}
+	say("/deletebot")
+	if !strings.Contains(say("@delete_me_bot"), "DELETE @delete_me_bot") {
+		t.Fatal("missing confirmation")
+	}
+	if !strings.Contains(say("DELETE @delete_me_bot"), "Deleted") || st.deleteCalls != 1 || rev.botUserID != bot.ID {
+		t.Fatal("deletion did not revoke sessions")
+	}
+	say("DELETE @delete_me_bot")
+	if st.deleteCalls != 1 {
+		t.Fatal("confirmation replayed")
+	}
+}

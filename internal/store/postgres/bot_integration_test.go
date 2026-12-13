@@ -25,8 +25,14 @@ func TestBotStoreRoundTripPostgres(t *testing.T) {
 	if err != nil || !found {
 		t.Fatalf("BotFather user not seeded: found=%v err=%v", found, err)
 	}
-	if !bf.Bot || bf.BotInfoVersion < 1 || bf.Username != "BotFather" || !bf.Verified {
+	if !bf.Bot || bf.BotInfoVersion < 1 || bf.Username != "RuiFather" || !bf.Verified {
 		t.Fatalf("BotFather user = %+v, want verified bot with bot_info_version>=1", bf)
+	}
+	for _, handle := range []string{"RuiFather", "BotFather"} {
+		got, ok, err := users.ByUsername(ctx, handle)
+		if err != nil || !ok || got.ID != bf.ID {
+			t.Fatalf("resolve %s: %v %v %v", handle, got.ID, ok, err)
+		}
 	}
 	bfProfile, found, err := bots.GetBot(ctx, domain.BotFatherUserID)
 	if err != nil || !found {
@@ -257,5 +263,17 @@ func TestBotStoreRoundTripPostgres(t *testing.T) {
 	// BotFather 空 token 永不可登录。
 	if _, err := authSvc.SignInBot(ctx, domain.Authorization{AuthKeyID: authKeyID}, domain.FormatBotToken(domain.BotFatherUserID, "")); err != domain.ErrBotTokenInvalid {
 		t.Fatalf("BotFather token err = %v, want ErrBotTokenInvalid", err)
+	}
+	if _, err := bots.DeleteOwnedBotAccount(ctx, owner.ID+1, bot1.ID); err != domain.ErrBotNotFound {
+		t.Fatalf("wrong owner: %v", err)
+	}
+	if deleted, err := bots.DeleteOwnedBotAccount(ctx, owner.ID, bot1.ID); err != nil || !deleted.Deleted {
+		t.Fatalf("owner delete: %v, %v", deleted.Deleted, err)
+	}
+	if _, found, err := bots.GetBot(ctx, bot1.ID); err != nil || found {
+		t.Fatalf("token still registered: %v, %v", found, err)
+	}
+	if _, ok, err := authSvc.UserID(ctx, authKeyID); err != nil || ok {
+		t.Fatalf("session after deletion: %v, %v", ok, err)
 	}
 }

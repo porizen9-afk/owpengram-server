@@ -5,6 +5,7 @@ Telegram is used only to deliver our own OTP to a chat which requested an
 internal RuiGram identity. This never asks for Telegram login codes or
 Telegram phone numbers. All secrets are supplied via the environment.
 """
+from datetime import datetime
 import hashlib
 import hmac
 import json
@@ -48,6 +49,12 @@ class Registry:
                     created INTEGER NOT NULL,
                     sent INTEGER NOT NULL DEFAULT 0
                 );
+                CREATE TABLE IF NOT EXISTS recent_deliveries (
+                    chat_id INTEGER NOT NULL,
+                    created INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS recent_deliveries_time ON recent_deliveries(created);
+                CREATE INDEX IF NOT EXISTS recent_deliveries_chat ON recent_deliveries(chat_id,created);
                 CREATE TABLE IF NOT EXISTS settings (
                     key TEXT PRIMARY KEY, value INTEGER NOT NULL
                 );
@@ -74,20 +81,37 @@ class Registry:
                     return phone
             raise RuntimeError("internal number pool is full")
 
+    def reserve(self, chat_id, phone):
+        """Operator-only local assignment, never transfer a login identity."""
+        if type(chat_id) is not int or chat_id <= 0 or not re.fullmatch(PREFIX + r"[0-9]{4}", phone):
+            raise ValueError("invalid private chat or RuiGram number")
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("INSERT OR IGNORE INTO accounts(chat_id,phone) VALUES(?,?)", (chat_id,phone))
+            if not db.execute("SELECT 1 FROM accounts WHERE chat_id=? AND phone=?", (chat_id,phone)).fetchone():
+                raise ValueError("chat or number already assigned")
+
     def recipient(self, phone):
         with self.db() as db:
             row = db.execute("SELECT chat_id FROM accounts WHERE phone=?", (phone,)).fetchone()
             return row[0] if row else None
 
-    def begin_delivery(self, delivery_id):
+    def begin_delivery(self, delivery_id, chat_id=None):
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("DELETE FROM deliveries WHERE created < ?", (int(time.time())-86400,))
-            cur = db.execute("INSERT OR IGNORE INTO deliveries(delivery_id,created) VALUES(?,?)", (delivery_id,int(time.time())))
-            if cur.rowcount:
-                return "new"
+            now = int(time.time())
+            db.execute("DELETE FROM deliveries WHERE created < ?", (now-86400,))
             row = db.execute("SELECT sent FROM deliveries WHERE delivery_id=?", (delivery_id,)).fetchone()
-            return "sent" if row and row[0] else "pending"
+            if row:
+                return "sent" if row[0] else "pending"
+            if chat_id is not None:
+                db.execute("DELETE FROM recent_deliveries WHERE created <= ?", (now-600,))
+                count, latest = db.execute("SELECT COUNT(*), MAX(created) FROM recent_deliveries WHERE chat_id=?", (chat_id,)).fetchone()
+                if count >= 5 or (latest is not None and now-latest < 30):
+                    return "limited"
+                db.execute("INSERT INTO recent_deliveries(chat_id,created) VALUES(?,?)", (chat_id,now))
+            db.execute("INSERT INTO deliveries(delivery_id,created) VALUES(?,?)", (delivery_id,now))
+            return "new"
 
     def finish_delivery(self, delivery_id):
         with self.db() as db:
@@ -128,7 +152,12 @@ def parse_delivery(raw, header_id, now=None):
     if not isinstance(code, str) or not CODE_RE.fullmatch(code):
         raise ValueError("bad code")
     expiry = data.get("expires_at")
-    if not isinstance(expiry, int) or expiry <= (time.time() if now is None else now):
+    # The Go web hook uses time.RFC3339 UTC. Accept legacy Unix seconds too.
+    if isinstance(expiry, str):
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", expiry):
+            raise ValueError("invalid expiry")
+        expiry = int(datetime.fromisoformat(expiry[:-1]+"+00:00").timestamp())
+    if type(expiry) is not int or expiry <= (time.time() if now is None else now):
         raise ValueError("expired")
     return delivery_id, recipient.lstrip("+"), code
 
@@ -249,7 +278,10 @@ def handler_class(registry, bot, secret):
                 if chat is None:
                     self.reply(400,{"accepted":False,"error_code":"RECIPIENT_INVALID"})
                     return
-                state = registry.begin_delivery(delivery_id)
+                state = registry.begin_delivery(delivery_id, chat)
+                if state == "limited":
+                    self.reply(429,{"accepted":False,"error_code":"RATE_LIMITED","retryable":True})
+                    return
                 if state == "sent":
                     self.reply(200,{"accepted":True,"message_id":delivery_id})
                     return
@@ -268,11 +300,22 @@ def handler_class(registry, bot, secret):
 
 def main():
     os.umask(0o077)
+    import argparse
+    parser = argparse.ArgumentParser(description="RuiGram Auth")
+    parser.add_argument("--reserve", nargs=2, metavar=("PRIVATE_CHAT_ID", "NUMBER"))
+    args = parser.parse_args()
+    registry = Registry(os.environ.get("RUIGRAM_AUTH_DB","data/ruigram-auth/accounts.sqlite3"))
+    if args.reserve:
+        chat_id, phone = args.reserve
+        try:
+            registry.reserve(int(chat_id),phone.removeprefix("+"))
+        except (ValueError, OverflowError) as err:
+            parser.error(str(err))
+        return
     secret = os.environ.get("TELESRV_OTP_WEBHOOK_SECRET","")
     if len(secret) < 32:
         raise SystemExit("Set TELESRV_OTP_WEBHOOK_SECRET (at least 32 characters)")
     bot = Bot(os.environ.get("RUIGRAM_TELEGRAM_BOT_TOKEN",""))
-    registry = Registry(os.environ.get("RUIGRAM_AUTH_DB","data/ruigram-auth/accounts.sqlite3"))
     port = int(os.environ.get("RUIGRAM_AUTH_PORT","2760"))
     Thread(target=bot.poll,args=(registry,),daemon=True).start()
     # Never bind publicly: only the local MTProto server can call delivery.

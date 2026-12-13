@@ -336,3 +336,35 @@ func TestStarsMonthlyClaimPostgres(t *testing.T) {
 		}
 	}
 }
+
+func TestConcurrentRuiGramSignupGrant(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	u, err := NewUserStore(pool).Create(ctx, domain.User{AccessHash: 92, Phone: "+1665" + randomSuffix(t) + "03", FirstName: "Signup"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Exec(ctx, "DELETE FROM users WHERE id=$1", u.ID)
+	defer pool.Exec(ctx, "DELETE FROM stars_balances WHERE user_id=$1", u.ID)
+	defer pool.Exec(ctx, "DELETE FROM stars_transactions WHERE user_id=$1", u.ID)
+	st := NewStarsStore(pool)
+	results := make(chan bool, 12)
+	for i := 0; i < cap(results); i++ {
+		go func() {
+			b, applied, err := st.EnsureGrant(ctx, u.ID, 1000, 1700000000)
+			if err != nil || b.Balance != 1000 || !b.Granted {
+				t.Errorf("grant = %+v err %v", b, err)
+			}
+			results <- applied
+		}()
+	}
+	grants := 0
+	for i := 0; i < cap(results); i++ {
+		if <-results {
+			grants++
+		}
+	}
+	if grants != 1 {
+		t.Fatalf("applied %d grants", grants)
+	}
+}

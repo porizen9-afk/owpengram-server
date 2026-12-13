@@ -1016,7 +1016,7 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	cfg := Config{
-		ListenAddr:      envOr("TELESRV_LISTEN", "0.0.0.0:2398"),
+		ListenAddr:      envOr("TELESRV_LISTEN", "127.0.0.1:2398"),
 		WebSocketEnable: envBoolOr("TELESRV_WEBSOCKET_ENABLE", true),
 		// Only local web-client dev servers, because a real deployment's own
 		// origin cannot be guessed and has to be added by whoever sets it up
@@ -1405,8 +1405,14 @@ func Load() (Config, error) {
 	if err := validateLoginEmailConfig(cfg); err != nil {
 		return Config{}, err
 	}
-	if envBoolOr("TELESRV_RUIGRAM_REQUIRE_SAFE_AUTH", false) && cfg.PhoneCodeDeliveryProvider == "development" && !isLoopbackHostPort(cfg.ListenAddr) {
+	if cfg.PhoneCodeDeliveryProvider == "development" && !isLoopbackHostPort(cfg.ListenAddr) {
 		return Config{}, fmt.Errorf("RuiGram: development login codes require a loopback listener; configure authenticated OTP delivery before public use")
+	}
+	if cfg.PhoneCodeDeliveryProvider == "webhook" && (!isLoopbackHostPort(cfg.ListenAddr) || envBoolOr("TELESRV_RUIGRAM_REQUIRE_SAFE_AUTH", true)) {
+		u, _ := url.Parse(cfg.OTPWebhookURL)
+		if len(strings.TrimSpace(cfg.OTPWebhookSecret)) < 32 || (u.Scheme != "https" && !isLoopbackHostPort(u.Host)) {
+			return Config{}, fmt.Errorf("RuiGram: require a webhook secret of at least 32 characters and HTTPS outside loopback")
+		}
 	}
 	if err := validateRPCExecutionConfig(cfg); err != nil {
 		return Config{}, err

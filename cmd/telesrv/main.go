@@ -1044,6 +1044,9 @@ func run(logger *zap.Logger) error {
 	if err != nil {
 		return fmt.Errorf("read server identity: %w", err)
 	}
+	if strings.TrimSpace(serverIdentity.Name) == "" {
+		serverIdentity.Name = cfg.PublicAppName
+	}
 	domain.SetOfficialSystemUserDisplayName(serverIdentity.Name)
 	// branding.ProductName() (the built-in service bots' /help text,
 	// welcome messages, and every other user-visible "OwpenGram" string

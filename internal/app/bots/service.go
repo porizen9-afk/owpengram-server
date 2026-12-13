@@ -672,6 +672,31 @@ type botAccountDeleter interface {
 // rejected. Live sessions are dropped and the bot's caches are invalidated so
 // the deletion is visible immediately. Returns the tombstoned user.
 func (s *Service) DeleteBot(ctx context.Context, botUserID int64) (domain.User, error) {
+	return s.deleteBot(ctx, 0, botUserID)
+}
+
+// The owner command requires a fresh read before revoking live sessions.
+// The store rechecks ownership under the deletion transaction's row lock.
+func (s *Service) deleteOwnedBot(ctx context.Context, owner, botID int64) error {
+	if owner <= 0 || domain.IsSystemUserID(botID) {
+		return domain.ErrBotNotFound
+	}
+	p, ok, err := s.bots.GetBot(ctx, botID)
+	if err != nil {
+		return err
+	}
+	if !ok || p.OwnerUserID != owner {
+		return domain.ErrBotNotFound
+	}
+	_, err = s.deleteBot(ctx, owner, botID)
+	return err
+}
+
+type ownerDeleter interface {
+	DeleteOwnedBotAccount(context.Context, int64, int64) (domain.User, error)
+}
+
+func (s *Service) deleteBot(ctx context.Context, owner, botUserID int64) (domain.User, error) {
 	if s == nil || s.bots == nil || botUserID == 0 {
 		return domain.User{}, domain.ErrBotNotFound
 	}
@@ -679,7 +704,8 @@ func (s *Service) DeleteBot(ctx context.Context, botUserID int64) (domain.User, 
 		return domain.User{}, domain.ErrBotNotFound
 	}
 	deleter, ok := s.bots.(botAccountDeleter)
-	if !ok {
+	owned, ownerOK := s.bots.(ownerDeleter)
+	if !ok || (owner != 0 && !ownerOK) {
 		return domain.User{}, fmt.Errorf("bot deletion is not supported by the configured store")
 	}
 	// Session revocation is part of the deletion invariant: a deleted bot must
@@ -692,7 +718,13 @@ func (s *Service) DeleteBot(ctx context.Context, botUserID int64) (domain.User, 
 		s.log.Warn("revoke bot sessions before delete", zap.Int64("bot_user_id", botUserID), zap.Error(err))
 		return domain.User{}, domain.ErrBotSessionsNotRevoked
 	}
-	u, err := deleter.DeleteBotAccount(ctx, botUserID)
+	var u domain.User
+	var err error
+	if owner != 0 {
+		u, err = owned.DeleteOwnedBotAccount(ctx, owner, botUserID)
+	} else {
+		u, err = deleter.DeleteBotAccount(ctx, botUserID)
+	}
 	if err != nil {
 		return domain.User{}, err
 	}

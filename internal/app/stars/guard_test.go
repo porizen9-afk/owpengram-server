@@ -181,3 +181,17 @@ func TestGuardThresholdConfigurable(t *testing.T) {
 		t.Fatalf("threshold = %d, want 5", fs.dupThreshold)
 	}
 }
+
+func TestSignUpGrantsBeforeFirstBalanceRead(t *testing.T) {
+	st := memory.NewStarsStore()
+	svc := NewService(st, WithStartingGrant(1000))
+	ctx := context.Background()
+	for i := 0; i < 2; i++ {
+		if withheld, err := svc.GuardStartingGrant(ctx, 42, "Pixel", "Android", "android", "192.0.2.1"); err != nil || withheld {
+			t.Fatalf("signup = %v, %v", withheld, err)
+		}
+		if b, err := st.GetBalance(ctx, 42); err != nil || !b.Granted || b.Balance != 1000 {
+			t.Fatalf("stored balance = %+v, %v", b, err)
+		}
+	}
+}

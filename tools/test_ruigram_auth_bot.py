@@ -27,6 +27,25 @@ class AuthTests(unittest.TestCase):
             self.assertEqual(db.recipient(a),101)
             self.assertIsNone(db.recipient("15551112222"))
 
+    def test_operator_assignment_and_limits(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = Registry(Path(d)/"auth.sqlite")
+            db.reserve(123,PREFIX+"1234")
+            self.assertEqual(db.allocate(123), PREFIX+"1234")
+            for chat,number in [(123,PREFIX+"4321"),(124,PREFIX+"1234"),(125,"1234")]:
+                with self.assertRaises(ValueError):
+                    db.reserve(chat, number)
+            with patch("ruigram_auth_bot.time.time",return_value=1000) as clock:
+                for i in range(5):
+                    clock.return_value=1000+i*30
+                    self.assertEqual(db.begin_delivery(str(i),123),"new")
+                    self.assertEqual(db.begin_delivery("rapid",123),"limited")
+                clock.return_value=1200
+                self.assertEqual(db.begin_delivery("extra",123),"limited")
+                self.assertEqual(db.begin_delivery("other",124),"new")
+                clock.return_value=1700
+                self.assertEqual(db.begin_delivery("extra",123),"new")
+
     def test_delivery_idempotence(self):
         with tempfile.TemporaryDirectory() as d:
             db = Registry(Path(d)/"auth.sqlite")

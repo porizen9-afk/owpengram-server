@@ -134,6 +134,9 @@ func (s *UserStore) ByPhones(_ context.Context, phones []string) ([]domain.User,
 }
 
 func (s *UserStore) ByUsername(ctx context.Context, username string) (domain.User, bool, error) {
+	if strings.EqualFold(domain.NormalizeUsername(username), "botfather") {
+		return s.ByID(ctx, domain.BotFatherUserID)
+	}
 	username = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(username, "@")))
 	if username == "" {
 		return domain.User{}, false, nil
@@ -156,6 +159,9 @@ func (s *UserStore) ByUsername(ctx context.Context, username string) (domain.Use
 }
 
 func (s *UserStore) CheckUsername(_ context.Context, userID int64, username string) (bool, error) {
+	if strings.EqualFold(domain.NormalizeUsername(username), "botfather") {
+		return false, nil
+	}
 	username = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(username, "@")))
 	if username == "" {
 		return true, nil

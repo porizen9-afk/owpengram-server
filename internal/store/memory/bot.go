@@ -73,9 +73,10 @@ func botFatherSeedProfile() domain.BotProfile {
 	return domain.BotProfile{
 		BotUserID:   domain.BotFatherUserID,
 		OwnerUserID: domain.BotFatherUserID,
-		Description: "BotFather is the one bot to rule them all. Use it to create new bot accounts and manage your existing bots.",
+		Description: "Create and manage bots on this RuiGram server.",
 		Commands: []domain.BotCommand{
 			{Command: "newbot", Description: "create a new bot"},
+			{Command: "deletebot", Description: "delete one of your bots after confirmation"},
 			{Command: "mybots", Description: "list your bots"},
 			{Command: "token", Description: "show a bot's token"},
 			{Command: "revoke", Description: "revoke a bot's token"},

@@ -1,10 +1,10 @@
 {
-    "name": "OwpenGram Web",
-    "short_name": "OwpenGram Web",
+    "name": "RuiGram Web",
+    "short_name": "RuiGram Web",
     "id": "/k/",
     "start_url": "./",
     "scope": "./",
-    "description": "OwpenGram is a self-hosted messaging app.",
+    "description": "RuiGram is a self-hosted messaging app.",
     "icons": [
         {
             "src": "assets/img/android-chrome-36x36.png?v=owpg1",

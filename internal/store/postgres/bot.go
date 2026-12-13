@@ -96,6 +96,17 @@ func (s *BotStore) CreateBotAccount(ctx context.Context, user domain.User, profi
 // tombstone satisfies users_deletion_state_check. Returns the tombstoned user
 // for change notifications.
 func (s *BotStore) DeleteBotAccount(ctx context.Context, botUserID int64) (domain.User, error) {
+	return s.deleteBotAccount(ctx, 0, botUserID)
+}
+
+func (s *BotStore) DeleteOwnedBotAccount(ctx context.Context, owner, botUserID int64) (domain.User, error) {
+	if owner <= 0 {
+		return domain.User{}, domain.ErrBotNotFound
+	}
+	return s.deleteBotAccount(ctx, owner, botUserID)
+}
+
+func (s *BotStore) deleteBotAccount(ctx context.Context, owner, botUserID int64) (domain.User, error) {
 	if botUserID == 0 || domain.IsSystemUserID(botUserID) {
 		return domain.User{}, domain.ErrBotNotFound
 	}
@@ -121,11 +132,14 @@ func (s *BotStore) DeleteBotAccount(ctx context.Context, botUserID int64) (domai
 	}
 	// Only bots backed by a bots row (created via /newbot or the admin) are
 	// deletable here; system service bots are already excluded above.
-	var hasBotRow bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM bots WHERE bot_user_id = $1)`, botUserID).Scan(&hasBotRow); err != nil {
+	var currentOwner int64
+	if err := tx.QueryRow(ctx, `SELECT owner_user_id FROM bots WHERE bot_user_id=$1 FOR UPDATE`, botUserID).Scan(&currentOwner); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.User{}, domain.ErrBotNotFound
+		}
 		return domain.User{}, fmt.Errorf("delete bot account: probe bots row: %w", err)
 	}
-	if !hasBotRow {
+	if owner != 0 && owner != currentOwner {
 		return domain.User{}, domain.ErrBotNotFound
 	}
 
@@ -152,9 +166,9 @@ UPDATE users SET
   color_set = false, color = 0, color_background_emoji_id = 0,
   profile_color_set = false, profile_color = 0, profile_color_background_emoji_id = 0,
   birthday_day = 0, birthday_month = 0, birthday_year = 0, personal_channel_id = 0,
-  deleted_at = $2, deletion_source = 'manual', deletion_reason = 'admin bot deletion',
+  deleted_at = $2, deletion_source = 'manual', deletion_reason = CASE WHEN $3::bigint=0 THEN 'admin bot deletion' ELSE 'owner bot deletion' END,
   account_delete_at = NULL, updated_at = $2
-WHERE id = $1 AND deleted_at IS NULL`, botUserID, now); err != nil {
+WHERE id = $1 AND deleted_at IS NULL`, botUserID, now, owner); err != nil {
 		return domain.User{}, fmt.Errorf("delete bot account: tombstone: %w", err)
 	}
 	u, found, err = NewUserStore(tx).ByID(ctx, botUserID)

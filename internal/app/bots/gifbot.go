@@ -2,6 +2,7 @@ package bots
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"strings"
 	"unicode"
@@ -96,6 +97,9 @@ func (s *Service) OnInlineQuery(ctx context.Context, botUserID, _ int64, query, 
 			Title: e.Title,
 			Media: &domain.MessageMedia{Kind: domain.MessageMediaKindDocument, Document: &docCopy},
 		})
+	}
+	if len(results) == 0 {
+		return domain.BotInlineResults{}, true, fmt.Errorf("gif catalog: no playable documents among %d entries", len(entries))
 	}
 	return domain.BotInlineResults{Gallery: true, Results: results}, true, nil
 }

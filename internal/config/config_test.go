@@ -1100,6 +1100,7 @@ func TestLoadPhoneWebhookConfig(t *testing.T) {
 	t.Setenv("TELESRV_PHONE_CODE_DELIVERY_PROVIDER", "webhook")
 	t.Setenv("TELESRV_PHONE_CODE_LENGTH", "7")
 	t.Setenv("TELESRV_OTP_WEBHOOK_URL", "http://127.0.0.1:8080/otp")
+	t.Setenv("TELESRV_OTP_WEBHOOK_SECRET", "test-only-secret-at-least-32-chars")
 
 	cfg, err := Load()
 	if err != nil {
