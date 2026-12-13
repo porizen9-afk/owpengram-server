@@ -502,7 +502,7 @@ func inspectContentDepth(src contentSource, depth int) inspection {
 	case fmt7z:
 		return withFormat(inspect7z(src, head), format)
 	case fmtRAR5:
-		return withFormat(inspectRAR5(head), format)
+		return withFormat(inspectRAR5(src, head), format)
 	case fmtRAR4:
 		return withFormat(inspectRAR4(head), format)
 	case fmtGzip:
@@ -694,7 +694,7 @@ func readVint(b []byte) (uint64, int, bool) {
 	return 0, 0, false
 }
 
-func inspectRAR5(head []byte) inspection {
+func inspectRAR5(src contentSource, head []byte) inspection {
 	p := head[8:]
 	if len(p) < 6 {
 		return invalid("rar5 header truncated")
@@ -705,13 +705,23 @@ func inspectRAR5(head []byte) inspection {
 		return invalid("rar5 header size")
 	}
 	end := 4 + n + int(hsize)
-	if end > len(p) {
-		return inspection{} // header beyond sample: cannot verify, do not guess
+	if int64(end)+8 > src.Size() {
+		return invalid("rar5 header exceeds archive length")
 	}
-	if crc32.ChecksumIEEE(p[4:end]) != crc {
+	if end > len(p) {
+		// The size is capped at 2 MiB above. Verify a large header without
+		// allocating it or interpreting a short sample as a complete header.
+		checksum := crc32.NewIEEE()
+		if _, err := io.Copy(checksum, io.NewSectionReader(src, 12, int64(end-4))); err != nil {
+			return inspection{}
+		}
+		if checksum.Sum32() != crc {
+			return invalid("rar5 header crc")
+		}
+	} else if crc32.ChecksumIEEE(p[4:end]) != crc {
 		return invalid("rar5 header crc")
 	}
-	htype, _, ok := readVint(p[4+n : end])
+	htype, _, ok := readVint(p[4+n : min(end, len(p))])
 	if !ok {
 		return invalid("rar5 header type")
 	}
@@ -919,8 +929,15 @@ func jpegEnd(r io.ByteReader) (int64, bool) {
 }
 
 func inspectJPEG(src contentSource, head []byte, depth int) inspection {
-	if in := inspectImageConfig(head, jpeg.DecodeConfig); in.Kind != inspectOK {
-		return in
+	// JPEG metadata can fill the entire initial sample. When the prefix
+	// alone is inconclusive, allow more segments, keeping the read bounded.
+	if _, err := jpeg.DecodeConfig(bytes.NewReader(head)); err != nil {
+		if !isFormatError(err) && int64(len(head)) < src.Size() {
+			_, err = jpeg.DecodeConfig(io.NewSectionReader(src, 0, min(src.Size(), 4*sniffBytes)))
+		}
+		if err != nil && (isFormatError(err) || samplesLookRandom(src, 4)) {
+			return invalid("image header: " + err.Error())
+		}
 	}
 	if src.Size() > maxFullScanBytes {
 		return inspection{}
@@ -1075,8 +1092,16 @@ func inspectISOBMFF(src contentSource, depth int) inspection {
 		case "moov", "moof", "meta":
 			hasIndex = true
 		}
-		if off+boxSize > size {
-			// Last box runs past EOF (truncated file).
+		if boxSize > size-off {
+			// Keep truncated standard media boxes playable. An unrecognized
+			// suffix following a complete index still needs a trailer check.
+			if hasIndex {
+				switch typ {
+				case "mdat", "moov", "moof", "meta", "free", "skip", "wide", "uuid":
+				default:
+					return analyzeTrailer(src, off, depth)
+				}
+			}
 			break
 		}
 		off += boxSize
@@ -1374,7 +1399,10 @@ func inspectID3(src contentSource, head []byte) inspection {
 	}
 	// ID3 in front of something else (FLAC, AAC in other wrapper, ...).
 	if f := detectFormat(audio); f != "" && f != fmtMPEGA {
-		return inspection{}
+		// A short signature alone isn't enough evidence of a valid wrapper.
+		if f != fmtWeak || matchWeakFormat(audio).check(audio, src.Size()-start) {
+			return inspection{}
+		}
 	}
 	if samplesLookRandom(src, start) {
 		return inspection{Kind: inspectOpaque, Detail: "random data behind id3 tag"}

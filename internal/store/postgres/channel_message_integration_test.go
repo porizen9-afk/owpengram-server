@@ -604,12 +604,20 @@ func TestChannelStoreSendMessageViaBotIDSurvivesReadPaths(t *testing.T) {
 	assertMarkup("sent message", sent.Message.ReplyMarkup)
 	assertMarkup("sent event", sent.Event.Message.ReplyMarkup)
 
-	duplicate, err := channels.SendChannelMessage(ctx, domain.SendChannelMessageRequest{
+	_, err = channels.SendChannelMessage(ctx, domain.SendChannelMessageRequest{
 		UserID:    owner.ID,
 		ChannelID: channelID,
 		RandomID:  990301,
 		Message:   "changed text must not win",
 		Date:      1700001102,
+	})
+	if !errors.Is(err, domain.ErrMessageRandomIDDuplicate) {
+		t.Fatalf("reused ID with different content = %v, want duplicate error", err)
+	}
+	duplicate, err := channels.SendChannelMessage(ctx, domain.SendChannelMessageRequest{
+		UserID: owner.ID, ChannelID: channelID, RandomID: 990301,
+		Message: "inline channel via", ViaBotID: bot.ID, ReplyMarkup: markup,
+		Date: 1700001101,
 	})
 	if err != nil {
 		t.Fatalf("duplicate channel via: %v", err)
@@ -1398,9 +1406,9 @@ msgs AS (
     1700000600 + id,
     'bulk channel history',
     '[]'::jsonb,
-    id
+    id - 1 + $4::int
   FROM src
-  RETURNING id, message_date
+  RETURNING id, message_date, pts
 )
 INSERT INTO channel_update_events (
   channel_id,
@@ -1414,7 +1422,7 @@ INSERT INTO channel_update_events (
 )
 SELECT
   $1::bigint,
-  id,
+  pts,
   1,
   message_date,
   'new_channel_message',
@@ -1422,15 +1430,15 @@ SELECT
   $2::bigint,
   '{}'::jsonb
 FROM msgs
-`, channelID, owner.ID, total); err != nil {
+`, channelID, owner.ID, total, created.Channel.Pts); err != nil {
 		t.Fatalf("seed bulk channel messages: %v", err)
 	}
 	if _, err := pool.Exec(ctx, `
 UPDATE channels
 SET top_message_id = $2,
-    pts = $2,
+    pts = $3,
     updated_at = now()
-WHERE id = $1`, channelID, total+1); err != nil {
+WHERE id = $1`, channelID, total+1, total+created.Channel.Pts); err != nil {
 		t.Fatalf("update channel bulk top: %v", err)
 	}
 
@@ -1444,7 +1452,7 @@ WHERE id = $1`, channelID, total+1); err != nil {
 	if err != nil {
 		t.Fatalf("DeleteChannelHistory first batch: %v", err)
 	}
-	wantFirstPts := total + 1 + domain.MaxDeleteHistoryBatch
+	wantFirstPts := total + created.Channel.Pts + domain.MaxDeleteHistoryBatch
 	if first.Offset != 1 || first.Event.Pts != wantFirstPts || first.Event.PtsCount != domain.MaxDeleteHistoryBatch || len(first.DeletedIDs) != domain.MaxDeleteHistoryBatch {
 		t.Fatalf("first batch = %+v, want offset=1 pts=%d pts_count=%d", first, wantFirstPts, domain.MaxDeleteHistoryBatch)
 	}

@@ -13,6 +13,7 @@ import (
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+	mathrand "math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -180,7 +181,13 @@ func TestInspectContentAcceptsLegitimateFiles(t *testing.T) {
 
 // Every evasion we know of must be caught.
 func TestInspectContentCatchesEvasions(t *testing.T) {
-	cipher := cpRandom(t, 200<<10)
+	// Keep the table's exact bytes reproducible. Other tests separately
+	// sample random distributions and genuine media files.
+	cipher := make([]byte, 200<<10)
+	rng := mathrand.NewChaCha8([32]byte{0x52, 0x47})
+	if _, err := rng.Read(cipher); err != nil {
+		t.Fatal(err)
+	}
 	cases := []struct {
 		name string
 		data []byte
@@ -189,7 +196,7 @@ func TestInspectContentCatchesEvasions(t *testing.T) {
 		{"alice container", cat([]byte("ALICEU01\x01\x01\x00\x04"), cipher), inspectBlockedFormat},
 		{"tiny alice", []byte("ALICEU01\x01\x01"), inspectBlockedFormat},
 		{"raw ciphertext", cipher, inspectOpaque},
-		{"small raw ciphertext", cpRandom(t, 2048), inspectOpaque},
+		{"small raw ciphertext", cipher[:2048], inspectOpaque},
 		{"fake zip header", cat([]byte{'P', 'K', 0x03, 0x04}, cipher), inspectInvalidStructure},
 		{"fake mp4 header", cat([]byte{0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 0, 0, 2, 0, 'i', 's', 'o', 'm', 'm', 'p', '4', '1'}, cipher), inspectInvalidStructure},
 		{"fake mp4 ftyp+mdat no moov", cat([]byte{0, 0, 0, 0x10, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 0, 0, 2, 0}, []byte{0, 0, 0, 0}, []byte("mdat"), cipher), inspectInvalidStructure},
@@ -338,5 +345,31 @@ func TestInspectContentRealWorldEdgeCases(t *testing.T) {
 		if in := inspectBytes(c.data); in.Kind != c.want {
 			t.Errorf("%s: %+v, want %s", c.name, in, c.want)
 		}
+	}
+}
+
+func TestInspectLargeMetadata(t *testing.T) {
+	// Valid JPEGs may contain multiple APP segments before their first frame.
+	original := cpJPEG(t, false)
+	segment := cat([]byte{0xff, 0xe1, 0xff, 0xff}, make([]byte, 65533))
+	large := cat(original[:2], segment, segment, original[2:])
+	if got := inspectBytes(large); got.Kind != inspectOK {
+		t.Fatalf("metadata-heavy photo: %+v", got)
+	}
+	// Check an archive header extending beyond the first sample.
+	payload := make([]byte, sniffBytes+300)
+	payload[0] = 1
+	h := binary.AppendUvarint(nil, uint64(len(payload)))
+	h = append(h, payload...)
+	data := cat([]byte("Rar!\x1A\x07\x01\x00"), binary.LittleEndian.AppendUint32(nil, crc32.ChecksumIEEE(h)), h)
+	if got := inspectBytes(data); got.Kind != inspectOK {
+		t.Fatalf("extended RAR header: %+v", got)
+	}
+	data[len(data)-1] ^= 1
+	if got := inspectBytes(data); got.Kind != inspectInvalidStructure {
+		t.Fatalf("corrupted header: %+v", got)
+	}
+	if got := inspectBytes(data[:len(data)-1]); got.Kind != inspectInvalidStructure {
+		t.Fatalf("truncated header: %+v", got)
 	}
 }

@@ -34,16 +34,15 @@ func (s *ChannelStore) allocateFreshChannelID(ctx context.Context) (int64, error
 		return 0, fmt.Errorf("allocate channel id: %w", err)
 	}
 	for attempt := 0; attempt < maxAttempts; attempt++ {
-		var exists bool
-		if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channels WHERE id = $1)`, channelID).Scan(&exists); err != nil {
-			return 0, fmt.Errorf("probe channel id %d: %w", channelID, err)
-		}
-		if !exists {
-			return channelID, nil
-		}
+		// A rolled-back allocator can return zero, a negative ID or a gap
+		// below the high-water mark. Never recycle those IDs into new peers.
+		// MAX uses the primary key index and replaces the separate existence probe.
 		var maxID int64
-		if err := s.db.QueryRow(ctx, `SELECT COALESCE(MAX(id), 0) FROM channels`).Scan(&maxID); err != nil {
+		if err := s.db.QueryRow(ctx, "SELECT GREATEST(COALESCE(MAX(id), 0), 0) FROM channels").Scan(&maxID); err != nil {
 			return 0, fmt.Errorf("load max channel id: %w", err)
+		}
+		if channelID > maxID {
+			return channelID, nil
 		}
 		if atLeast, ok := s.ids.(channelIDAtLeastAllocator); ok {
 			channelID, err = atLeast.NextChannelIDAtLeast(ctx, maxID)
