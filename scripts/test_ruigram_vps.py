@@ -53,3 +53,17 @@ class MaintenanceTest(unittest.TestCase):
             self.assertEqual((dst / 'data/postgres/PG_VERSION').read_text(), '17')
             previous = next(dst.parent.glob('*.previous'))
             self.assertEqual((previous / 'bin/owpengram-server').read_text(), 'v1')
+
+            prefix = b'TELESRV_MTPROTO_RPC_'
+            original = b'# LOCAL\r\n' + b''.join(prefix + item + b'\r\n' for item in [
+                b'GLOBAL_MAX_TASKS=512', b'EXECUTION_MAX_ENTRIES=262144',
+                b'EXECUTION_AUTH_MAX_ENTRIES=32768', b'EXECUTION_SESSION_MAX_ENTRIES=16384',
+                b'EXECUTION_PENDING_PER_AUTH=2048'])
+            custom = original.replace(b'TASKS=512', b'TASKS=4096')
+            env.write_bytes(custom)
+            call(src, 'update', dst)
+            self.assertEqual(env.read_bytes(), custom)
+            env.write_bytes(original)
+            call(src, 'update', dst)
+            self.assertEqual(env.read_bytes(), original.replace(b'PENDING_PER_AUTH=2048', b'PENDING_PER_AUTH=64'))
+            self.assertTrue(any((p / '.env').read_bytes() == original for p in dst.parent.glob('*.previous')))

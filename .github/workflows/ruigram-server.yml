@@ -55,7 +55,7 @@ jobs:
         env:
           TELESRV_TEST_POSTGRES_DSN: postgres://ruigram:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:${{ job.services.postgres.ports[5432] }}/ruigram_test?sslmode=disable
         run: |
-          go test ./internal/store/postgres -count=1 -timeout=5m -run 'Test.*(AccountDeletion|AccountLifecycle|AccountFreeze|LoginCodeDelivery|BotStore|GiftPack|StarGift|ResaleListing|StarsLedger|ConcurrentRuiGram)'
+          go test ./internal/store/postgres -count=1 -timeout=5m -run 'Test.*(AccountDeletion|AccountLifecycle|AccountFreeze|LoginCodeDelivery|BotStore|GiftPack|StarGift|ResaleListing|StarsLedger|ConcurrentRuiGram|LangPackSeedReconciliationPostgres|LangPackStreamFailureRollsBack)'
           go test ./internal/store/postgres -count=1 -timeout=5m -run '^Test(AuthorizationStore|BotAPI|ChannelStore|PublicChannel|MediaStore|UploadedMedia|SendPrivateGrouped|SendChannelGrouped|SendPrivateViaBot|SetMessageReactions|Moderation|Premium|Sticker|AccountFreeze|UserProfile|RuiGram|AlbumGroup|DialogStore|MessageSearch|Photo|Stars|ReadModelChangeListener|MessageStoreRoundTrip|Contacts|ContactStore|Pinned|StarGift|ResaleListing)'
       - name: Validate server packages
         run: go test ./internal/config ./internal/webclient ./internal/app/{auth,bots,stars,users,langpack,files,account,contacts,help} ./internal/admin ./internal/adminapi ./internal/rpc ./internal/botapi ./internal/app/giftpack ./internal/app/stargifts ./cmd/telesrv-admin
@@ -67,6 +67,16 @@ jobs:
           go build -o bin/owpengram-ctl ./cmd/owpengram-ctl
           go build -o bin/owpengram-server ./cmd/telesrv
           go build -o bin/owpengram-admin-panel ./cmd/telesrv-admin
+      - name: Check two browser sessions with a temporary PostgreSQL database
+        working-directory: scripts/qa-web
+        timeout-minutes: 10
+        env:
+          TELESRV_TEST_POSTGRES_DSN: postgres://ruigram:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:${{ job.services.postgres.ports[5432] }}/ruigram_test?sslmode=disable
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          export CHROME_BIN="$(command -v google-chrome)"
+          test -x "$CHROME_BIN"
+          npm test
       - uses: actions/upload-artifact@v4
         with:
           name: RuiGram-server-linux
@@ -91,6 +101,26 @@ jobs:
             grep -Fx "owpengram-server-ruigram-test-linux-amd64/$member" dist/archive-contents.txt
           done
           (cd dist && sha256sum "$(basename "$archive")" > SHA256SUMS)
+      - name: Verify the actual VPS archive starts the first-run panel
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$(mktemp -d)"
+          tar -xzf dist/owpengram-server-ruigram-test-linux-amd64.tar.gz -C "$stage"
+          python3 "$stage/owpengram-server-ruigram-test-linux-amd64/ruigram-vps.py" install "$stage/ruigram"
+          cd "$stage/ruigram"
+          # The bootstrap console prints a generated password. Keep it private.
+          python3 ruigram-vps.py start > "$stage/startup.log" 2>&1 &
+          ctl=$!
+          trap 'python3 ruigram-vps.py stop >/dev/null 2>&1 || true' EXIT
+          curl -fsS --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:2600/ -o "$stage/panel.html"
+          grep -q RuiGram "$stage/panel.html"
+          test "$(stat -c %a .env)" = 600
+          python3 ruigram-vps.py status
+          python3 ruigram-vps.py stop
+          wait "$ctl" || test $? = 143
+          trap - EXIT
       - uses: actions/upload-artifact@v4
         with:
           name: RuiGram-VPS-linux-amd64

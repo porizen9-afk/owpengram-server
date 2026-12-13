@@ -87,6 +87,30 @@ def backup(root):
     return dst
 
 
+def repair_first_release_limits(path):
+    # Only the unmodified, invalid small-VPS preset. Keep manual settings
+    # and every unrelated byte, including comments and line endings.
+    prefix = b"TELESRV_MTPROTO_RPC_"
+    old = {
+        b"GLOBAL_MAX_TASKS": b"512",
+        b"EXECUTION_MAX_ENTRIES": b"262144",
+        b"EXECUTION_AUTH_MAX_ENTRIES": b"32768",
+        b"EXECUTION_SESSION_MAX_ENTRIES": b"16384",
+        b"EXECUTION_PENDING_PER_AUTH": b"2048",
+    }
+    data = path.read_bytes()
+    lines = data.splitlines(keepends=True)
+    for key, value in old.items():
+        name = prefix + key
+        matching = [line.rstrip(b"\r\n") for line in lines if line.partition(b"=")[0].strip() == name]
+        if matching != [name + b"=" + value]:
+            return
+    key = prefix + b"EXECUTION_PENDING_PER_AUTH="
+    path.write_bytes(b"".join(line.replace(key + b"2048", key + b"64")
+                               if line.startswith(key) else line for line in lines))
+    print("Fixed incompatible legacy RPC pending limit (2048 to 64).")
+
+
 def install(target, update):
     check(not target.is_symlink(), "Refusing a symbolic link.")
     target = target.resolve()
@@ -100,6 +124,7 @@ def install(target, update):
         if update:
             previous = backup(target).with_suffix(".previous")
             shutil.copytree(target, stage)
+            repair_first_release_limits(stage / ".env")
         else:
             stage.mkdir(mode=0o700)
         for rel in PAYLOAD:

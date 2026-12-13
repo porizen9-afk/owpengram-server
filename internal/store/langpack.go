@@ -15,3 +15,10 @@ type LangPackStore interface {
 	ReconcileSeed(ctx context.Context, seed domain.LangPackSeed) (int, error)
 	UpsertPack(ctx context.Context, pack domain.LangPack) error
 }
+
+// StreamingLangPackStore processes changed packs individually inside the
+// reconciliation transaction. A complete manifest still commits atomically.
+// load receives the index of a pack whose content hash was not yet known.
+type StreamingLangPackStore interface {
+	ReconcileSeedStream(ctx context.Context, seed domain.LangPackSeed, load func(int) (domain.LangPackSeedEntry, error)) (int, error)
+}

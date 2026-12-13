@@ -162,3 +162,39 @@ SELECT
 	}
 	t.Logf("bundled langpack seed: first=%s unchanged=%s strings=%d", firstDuration, secondDuration, metadataCount)
 }
+
+func TestLangPackStreamFailureRollsBack(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	scope := "stream-" + randomSuffix(t)
+	packs := NewLangPackStore(pool)
+	seed := domain.LangPackSeed{Catalog: scope, Scopes: []string{scope}}
+	for _, code := range []string{"en", "ru"} {
+		seed.Packs = append(seed.Packs, domain.LangPackSeedEntry{
+			SourceHash: code, Pack: domain.LangPack{LangPack: scope, LangCode: code, Version: 1},
+		})
+	}
+	count := 0
+	_, err := packs.ReconcileSeedStream(ctx, seed, func(i int) (domain.LangPackSeedEntry, error) {
+		count++
+		if i == 1 {
+			return domain.LangPackSeedEntry{}, context.Canceled
+		}
+		value := seed.Packs[i]
+		value.ContentLoaded = true
+		value.StringsCount = 1
+		value.ContentHash = "hash-1"
+		value.Pack.Strings = []domain.LangPackString{{Key: "LanguageName", Value: "English"}}
+		return value, nil
+	})
+	if err != context.Canceled || count != 2 {
+		t.Fatalf("expected rollback after second callback, calls=%d err=%v", count, err)
+	}
+	if seed.Packs[0].ContentHash != "" || seed.Packs[0].StringsCount != 0 {
+		t.Fatal("modified input manifest")
+	}
+	got, err := packs.ListLanguages(ctx, scope)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("partial language import survived rollback: %v, %v", got, err)
+	}
+}

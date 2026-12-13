@@ -110,6 +110,10 @@ func (s *LangPackStore) GetSeedCatalog(ctx context.Context, catalog string) (dom
 }
 
 func (s *LangPackStore) ReconcileSeed(ctx context.Context, seed domain.LangPackSeed) (int, error) {
+	return s.ReconcileSeedStream(ctx, seed, nil)
+}
+
+func (s *LangPackStore) ReconcileSeedStream(ctx context.Context, seed domain.LangPackSeed, load func(int) (domain.LangPackSeedEntry, error)) (int, error) {
 	txer, ok := s.db.(interface {
 		Begin(context.Context) (pgx.Tx, error)
 	})
@@ -120,9 +124,14 @@ func (s *LangPackStore) ReconcileSeed(ctx context.Context, seed domain.LangPackS
 	if err != nil {
 		return 0, fmt.Errorf("begin langpack seed reconciliation: %w", err)
 	}
-	written, err := reconcileSeedWith(ctx, tx, s.q.WithTx(tx), seed)
+	defer tx.Rollback(ctx)
+	if load != nil {
+		// Only mutate our private copy of the metadata. Never retain all
+		// 1.48 million translations during first startup on a small VPS.
+		seed.Packs = append([]domain.LangPackSeedEntry(nil), seed.Packs...)
+	}
+	written, err := reconcileSeedWith(ctx, tx, s.q.WithTx(tx), seed, load)
 	if err != nil {
-		_ = tx.Rollback(ctx)
 		return 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -169,7 +178,7 @@ func (s *LangPackStore) UpsertPack(ctx context.Context, pack domain.LangPack) er
 	return nil
 }
 
-func reconcileSeedWith(ctx context.Context, tx pgx.Tx, q *sqlcgen.Queries, seed domain.LangPackSeed) (int, error) {
+func reconcileSeedWith(ctx context.Context, tx pgx.Tx, q *sqlcgen.Queries, seed domain.LangPackSeed, load func(int) (domain.LangPackSeedEntry, error)) (int, error) {
 	catalog := seed.Catalog
 	if catalog == "" {
 		catalog = "default"
@@ -199,8 +208,10 @@ func reconcileSeedWith(ctx context.Context, tx pgx.Tx, q *sqlcgen.Queries, seed 
 		return 0, fmt.Errorf("get previous langpack seed scopes for %q: %w", catalog, err)
 	}
 	for _, entry := range seed.Packs {
-		if err := validateSeedEntry(entry); err != nil {
-			return 0, err
+		if load == nil || entry.ContentHash != "" {
+			if err := validateSeedEntry(entry); err != nil {
+				return 0, err
+			}
 		}
 		if _, ok := scopes[entry.Pack.LangPack]; !ok {
 			return 0, fmt.Errorf("seeded langpack %s/%s is outside reconciliation scopes", entry.Pack.LangPack, entry.Pack.LangCode)
@@ -234,7 +245,23 @@ func reconcileSeedWith(ctx context.Context, tx pgx.Tx, q *sqlcgen.Queries, seed 
 	}
 
 	written := 0
-	for _, entry := range seed.Packs {
+	for i, entry := range seed.Packs {
+		if entry.ContentHash == "" && load != nil {
+			current, err := load(i)
+			if err != nil {
+				return 0, err
+			}
+			if err := validateSeedEntry(current); err != nil {
+				return 0, err
+			}
+			before, after := entry.Pack, current.Pack
+			if !current.ContentLoaded || before.LangPack != after.LangPack || before.LangCode != after.LangCode || before.Version != after.Version || current.SourceHash != entry.SourceHash {
+				return 0, fmt.Errorf("langpack %s/%s changed while loading", before.LangPack, before.LangCode)
+			}
+			seed.Packs[i].ContentHash = current.ContentHash
+			seed.Packs[i].StringsCount = current.StringsCount
+			entry = current
+		}
 		pack := entry.Pack
 		meta, metaErr := q.GetLangPackMeta(ctx, sqlcgen.GetLangPackMetaParams{
 			LangPack: pack.LangPack,

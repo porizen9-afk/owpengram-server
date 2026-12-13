@@ -40,12 +40,16 @@ TELESRV_LISTEN=127.0.0.1:2398. Development-режим допускается и�
 
 ```dotenv
 TELESRV_MTPROTO_MAX_CONNECTIONS=128
-TELESRV_MTPROTO_MAX_CONNECTIONS_PER_IP=16
+TELESRV_MTPROTO_MAX_CONNECTIONS_PER_IP=40
 TELESRV_MTPROTO_MAX_CONCURRENT_HANDSHAKES=8
 TELESRV_MTPROTO_RPC_MAX_INFLIGHT=8
 TELESRV_MTPROTO_RPC_QUEUE_SIZE=16
 TELESRV_MTPROTO_RPC_GLOBAL_WORKERS=16
 TELESRV_MTPROTO_RPC_GLOBAL_MAX_TASKS=512
+TELESRV_MTPROTO_RPC_EXECUTION_MAX_ENTRIES=8192
+TELESRV_MTPROTO_RPC_EXECUTION_AUTH_MAX_ENTRIES=2048
+TELESRV_MTPROTO_RPC_EXECUTION_SESSION_MAX_ENTRIES=1024
+TELESRV_MTPROTO_RPC_EXECUTION_PENDING_PER_AUTH=64
 TELESRV_MTPROTO_RPC_GLOBAL_MAX_BYTES=67108864
 TELESRV_MTPROTO_INBOUND_FRAME_GLOBAL_MAX_BYTES=67108864
 TELESRV_MTPROTO_OUTBOUND_TRACKED_GLOBAL_MAX_BYTES=67108864
@@ -191,3 +195,9 @@ python3 ruigram-vps.py backup
 5. Если соединение с ботом оборвалось при подтверждении, сначала проверьте выдачу через /number и аудит. Реестр бота в SQLite и журнал панели в PostgreSQL фиксируются отдельно. Повтор той же пары до истечения заявки безопасен. Переоформление на другой чат запрещено. Прямое изменение управляемой учётной записи через Set phone в режиме webhook заблокировано.
 
 Имя встроенного аварийного оператора для первого входа — `owpengram`. Пароль выдаётся при первой настройке. Для регулярной работы используйте отдельные именные учётные записи с минимальными разрешениями.
+
+### Обновление прежних тестовых установок
+
+В ранних архивах RuiGram для VPS было разрешено 2048 ожидающих запросов одного аккаунта при общем лимите 512. Такой сервер останавливается при чтении конфигурации. После создания резервной копии команда `update` исправляет лимит на 64 в новой копии установки, только если все пять связанных параметров совпадают с прежним шаблоном. Пользовательские сочетания сохраняются. При ручном обновлении проверьте, что `TELESRV_MTPROTO_RPC_EXECUTION_PENDING_PER_AUTH` не превышает ни `TELESRV_MTPROTO_RPC_GLOBAL_MAX_TASKS`, ни `TELESRV_MTPROTO_RPC_EXECUTION_AUTH_MAX_ENTRIES`. Сохраняйте свои ключи, настройки и базу.
+
+Для двух устройств за одним адресом рекомендуется `TELESRV_MTPROTO_MAX_CONNECTIONS_PER_IP=40`. Браузер создаёт несколько параллельных соединений HTTP и WebSocket. Старый предел 16 приводил к сбросу при входе со второго устройства. Установщик сохраняет ранее заданные сетевые ограничения, проверьте это значение при обновлении. Общий предел 128 и одновременные 8 рукопожатий остаются включены.

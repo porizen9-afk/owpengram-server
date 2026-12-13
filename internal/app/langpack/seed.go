@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"telesrv/internal/domain"
+	"telesrv/internal/store"
 )
 
 type seedCandidate struct {
@@ -84,28 +85,47 @@ func (s *Service) SeedDirectory(ctx context.Context, root string) (int, error) {
 			})
 			continue
 		}
-		pack, err := ParseTDesktopFile(candidate.path)
-		if err != nil {
-			return 0, err
-		}
-		pack, err = prepareSeedPack(pack)
-		if err != nil {
-			return 0, fmt.Errorf("prepare langpack %q: %w", candidate.path, err)
-		}
-		hash, err := langPackContentHash(pack)
-		if err != nil {
-			return 0, fmt.Errorf("hash langpack %q: %w", candidate.path, err)
-		}
 		seed.Packs = append(seed.Packs, domain.LangPackSeedEntry{
-			Pack:          pack,
-			SourceHash:    sourceHash,
-			ContentHash:   hash,
-			StringsCount:  len(pack.Strings),
-			ContentLoaded: true,
+			Pack: candidate.meta, SourceHash: sourceHash,
 		})
 	}
 
-	seeded, err := s.packs.ReconcileSeed(ctx, seed)
+	load := func(i int) (domain.LangPackSeedEntry, error) {
+		if err := ctx.Err(); err != nil {
+			return domain.LangPackSeedEntry{}, err
+		}
+		entry := seed.Packs[i]
+		candidate := candidates[keys[i]]
+		pack, err := ParseTDesktopFile(candidate.path)
+		if err != nil {
+			return entry, err
+		}
+		pack, err = prepareSeedPack(pack)
+		if err != nil {
+			return entry, fmt.Errorf("prepare langpack %q: %w", candidate.path, err)
+		}
+		hash, err := langPackContentHash(pack)
+		if err != nil {
+			return entry, fmt.Errorf("hash langpack %q: %w", candidate.path, err)
+		}
+		entry.Pack, entry.ContentHash, entry.StringsCount, entry.ContentLoaded = pack, hash, len(pack.Strings), true
+		return entry, nil
+	}
+	var seeded int
+	if stream, ok := s.packs.(store.StreamingLangPackStore); ok {
+		seeded, err = stream.ReconcileSeedStream(ctx, seed, load)
+	} else {
+		for i, entry := range seed.Packs {
+			if entry.ContentHash != "" {
+				continue
+			}
+			seed.Packs[i], err = load(i)
+			if err != nil {
+				return 0, err
+			}
+		}
+		seeded, err = s.packs.ReconcileSeed(ctx, seed)
+	}
 	if err != nil {
 		return 0, fmt.Errorf("reconcile langpack seed: %w", err)
 	}
