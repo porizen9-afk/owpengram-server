@@ -305,6 +305,7 @@ func (s *Service) brandPack(pack domain.LangPack) domain.LangPack {
 		item.ManyValue = branding.UserVisibleText(item.ManyValue, s.publicBaseURL)
 		item.OtherValue = branding.UserVisibleText(item.OtherValue, s.publicBaseURL)
 	}
+	applyLoginCopy(&pack, branding.ProductName())
 	return pack
 }
 

@@ -39,6 +39,25 @@
     <link rel="alternate icon" href="assets/img/favicon.ico?v=ruigram2" type="image/x-icon">
 
     <link rel="manifest" id="manifest">
+    <script>
+      // The client reads this public display cache synchronously, before
+      // server-info arrives. Let its normal refresh update existing entries.
+      try {
+        const key = 'owpengram_server_identity';
+        const initial = /* SERVER_IDENTITY */ null;
+        if (initial && !localStorage.getItem(key)) {
+          localStorage.setItem(key, JSON.stringify(initial));
+        }
+      } catch {
+        // Storage can be disabled. The normal network refresh still runs.
+      }
+    </script>
+    <!-- Web K loads its built-in English pack before an MTProto session exists.
+         Keep the original hashed modules intact for existing cached installs. -->
+    <script id="login-copy" type="application/json">{}</script>
+    <script type="importmap">
+      {"imports":{"./langSign-CKsmcCo6.js":"./ruigram-login.js"}}
+    </script>
     <script type="module" crossorigin src="./index-CUxn8QDV.js"></script>
     <link rel="modulepreload" crossorigin href="./rolldown-runtime-CdcDxHOQ.js">
     <link rel="modulepreload" crossorigin href="./userAgent-DwpHoeOS.js">

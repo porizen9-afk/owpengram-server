@@ -321,7 +321,7 @@ func goSchedulerBusySeconds() float64 {
 // it is switched off, needs the WebSocket it connects over, or this binary was
 // built without one (a checkout that never ran owpengram-web-client's embed
 // build). Each case says so once at startup instead of leaving a 404 to explain.
-func embeddedWebClient(cfg config.Config, logger *zap.Logger) http.Handler {
+func embeddedWebClient(cfg config.Config, logger *zap.Logger, info identity.Info) http.Handler {
 	switch {
 	case !cfg.WebClientEnable:
 		return nil
@@ -329,7 +329,8 @@ func embeddedWebClient(cfg config.Config, logger *zap.Logger) http.Handler {
 		logger.Warn("web client not served: it connects over WebSocket, which is off (TELESRV_WEBSOCKET_ENABLE)")
 		return nil
 	}
-	handler := webclient.Handler()
+	hasIcon := info.IconExt != "" || len(branding.DefaultIconPNG(info.Name)) > 0
+	handler := webclient.HandlerForServer(info.Name, info.Description, hasIcon, langpack.WebLoginCopy(info.Name, "en"))
 	if handler == nil {
 		logger.Info("web client not served: none built into this binary (see owpengram-web-client: node scripts/owpengram-web.mjs embed)")
 		return nil
@@ -2026,7 +2027,7 @@ func run(logger *zap.Logger) error {
 		ObfuscatedTCP:                 true,
 		WebSocket:                     cfg.WebSocketEnable,
 		WebSocketAllowedOrigins:       cfg.WebSocketAllowedOrigins,
-		WebClient:                     embeddedWebClient(cfg, logger),
+		WebClient:                     embeddedWebClient(cfg, logger, serverIdentity),
 		MaxConnections:                cfg.MTProtoMaxConnections,
 		MaxConnectionsPerIP:           cfg.MTProtoMaxConnectionsPerIP,
 		MaxConcurrentHandshakes:       cfg.MTProtoMaxConcurrentHandshakes,

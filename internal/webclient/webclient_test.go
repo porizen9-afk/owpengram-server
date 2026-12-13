@@ -205,7 +205,7 @@ func TestConcurrentColdRequests(t *testing.T) {
 	}
 	wg.Wait()
 
-	if got := len(h.(*handler).slots); got != 40 {
+	if got := len(h.slots); got != 40 {
 		t.Fatalf("slots = %d, want one per file (40)", got)
 	}
 }

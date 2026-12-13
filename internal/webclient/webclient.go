@@ -14,6 +14,7 @@ import (
 	"crypto/sha1"
 	"embed"
 	"encoding/hex"
+	"encoding/json"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -38,11 +39,28 @@ func Available() bool {
 
 // Handler serves the embedded web client, or nil when none is embedded.
 func Handler() http.Handler {
+	return HandlerForServer("RuiGram", "", true, nil)
+}
+
+// HandlerForServer primes the first render with the same public display
+// metadata used by server-info. The worker always fetches keys separately.
+func HandlerForServer(name, description string, hasIcon bool, loginCopy map[string]string) http.Handler {
 	root := distRoot()
 	if !available(root) {
 		return nil
 	}
-	return newHandler(root)
+	h := newHandler(root)
+	// Marshal escapes HTML-sensitive characters, including the '<' in
+	// </script>. Never embed the complete settings or identity store here.
+	h.display, _ = json.Marshal(struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+		HasIcon     bool   `json:"hasIcon"`
+	}{name, description, hasIcon})
+	if len(loginCopy) > 0 {
+		h.loginCopy, _ = json.Marshal(loginCopy)
+	}
+	return h
 }
 
 func distRoot() fs.FS {
@@ -119,13 +137,15 @@ type slot struct {
 }
 
 type handler struct {
-	root fs.FS
+	root      fs.FS
+	display   []byte
+	loginCopy []byte
 
 	mu    sync.Mutex
 	slots map[string]*slot
 }
 
-func newHandler(root fs.FS) http.Handler {
+func newHandler(root fs.FS) *handler {
 	return &handler{root: root, slots: map[string]*slot{}}
 }
 
@@ -215,6 +235,13 @@ func (h *handler) read(name string) *entry {
 	body, err := fs.ReadFile(h.root, name)
 	if err != nil {
 		return nil
+	}
+	if name == indexFile && len(h.display) > 0 {
+		body = bytes.Replace(body, []byte("/* SERVER_IDENTITY */ null"), h.display, 1)
+		if len(h.loginCopy) > 0 {
+			const prefix = `<script id="login-copy" type="application/json">`
+			body = bytes.Replace(body, []byte(prefix+"{}"), append([]byte(prefix), h.loginCopy...), 1)
+		}
 	}
 	ext := strings.ToLower(path.Ext(name))
 	typ := contentTypes[ext]

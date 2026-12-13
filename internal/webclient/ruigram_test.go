@@ -56,3 +56,32 @@ func TestRuiGramInstalledIcons(t *testing.T) {
 		previous = data
 	}
 }
+
+func TestFirstLoadPublicIdentity(t *testing.T) {
+	const unsafe = "</script><script>unexpected()</script>"
+	handler := HandlerForServer("Example & Co", unsafe, false, map[string]string{"Login.StartText": unsafe})
+	resp := get(t, handler, http.MethodGet, "/", nil)
+	if !bytes.Contains(resp.Body.Bytes(), []byte(`"Login.StartText":`)) {
+		t.Fatal("missing pre-login strings")
+	}
+	if bytes.Contains(resp.Body.Bytes(), []byte(unsafe)) {
+		t.Fatal("server description closed the script element")
+	}
+	const prefix = "const initial = "
+	_, tail, ok := bytes.Cut(resp.Body.Bytes(), []byte(prefix))
+	if !ok {
+		t.Fatal("missing server identity")
+	}
+	var info struct {
+		Name, Description string
+		HasIcon           bool
+	}
+	if err := json.NewDecoder(bytes.NewReader(tail)).Decode(&info); err != nil || info.Name != "Example & Co" || info.Description != unsafe || info.HasIcon {
+		t.Fatalf("public identity did not round-trip: %+v, %v", info, err)
+	}
+	defaultPage := get(t, Handler(), http.MethodGet, "/", nil)
+	if resp.Header().Get("ETag") == defaultPage.Header().Get("ETag") ||
+		!bytes.Contains(defaultPage.Body.Bytes(), []byte(`"name":"RuiGram","description":"","hasIcon":true`)) {
+		t.Fatal("index cache does not reflect server identity")
+	}
+}
