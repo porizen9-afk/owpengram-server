@@ -82,6 +82,7 @@ type StarGiftUpgradeStore interface {
 // balances and service-message updates. Implementations must serialize on the saved/unique
 // aggregate and return exact replays for command-key/random-id retries.
 type StarGiftLifecycleStore interface {
+	GrantStandardStarGift(ctx context.Context, req domain.AdminStarGiftGrant) error
 	IssueStarGiftPurchaseForm(ctx context.Context, form domain.StarGiftPurchaseForm) (domain.StarGiftPurchaseForm, error)
 	ValidateStarGiftPurchaseForm(ctx context.Context, req domain.StarGiftPurchaseRequest) error
 	PurchaseStarGift(ctx context.Context, req domain.StarGiftPurchaseRequest) (domain.StarGiftPurchaseResult, error)

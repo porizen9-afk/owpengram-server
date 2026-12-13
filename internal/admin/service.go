@@ -443,9 +443,10 @@ type StarGiftCatalogService interface {
 	// admin panel's own read (not the client-facing upgrade preview).
 	CollectiblePreview(ctx context.Context, giftID int64) (domain.StarGiftUpgradePreview, bool, error)
 	CollectibleAnimationJSON(ctx context.Context, giftID int64, kind domain.StarGiftCollectibleAttributeKind, attributeID int64) ([]byte, bool, error)
-	// GrantUnique delivers a catalog gift directly to a user or channel free
+	// GrantStandard delivers a catalog gift directly to a user or channel free
 	// of charge -- the admin "give gift" action, independent of the Stars
 	// purchase path.
+	GrantStandard(ctx context.Context, req domain.AdminStarGiftGrant) error
 	GrantUnique(ctx context.Context, req domain.AdminStarGiftGrant) (domain.AdminStarGiftGrantResult, error)
 }
 

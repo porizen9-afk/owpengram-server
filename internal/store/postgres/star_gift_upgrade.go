@@ -84,6 +84,9 @@ func (s *StarGiftUpgradeStore) GrantUniqueStarGift(ctx context.Context, req doma
 
 	var result domain.AdminStarGiftGrantResult
 	hooks := privateSendTxHooks{
+		before: func(ctx context.Context, tx pgx.Tx, _ *domain.SendPrivateTextRequest) error {
+			return validateAdminGiftRecipient(ctx, tx, req.Recipient)
+		},
 		afterAllocate: func(ctx context.Context, tx pgx.Tx, send *domain.SendPrivateTextRequest, senderBoxID, recipientBoxID int) error {
 			ownerMessageID := recipientBoxID
 			if req.SenderID == req.Recipient.ID {

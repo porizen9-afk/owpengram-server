@@ -452,7 +452,7 @@ type GiveStarGiftRequest struct {
 
 // GiveStarGift grants a catalog gift to a recipient (user or channel) from
 // the official system account 777000 without charging any Stars. Delivery
-// reuses the standard gift path via StarGiftCatalogService.GrantUnique.
+// selects the standard or collectible transaction after server-side validation.
 func (s *Service) GiveStarGift(ctx context.Context, req GiveStarGiftRequest) (CommandResult, error) {
 	if req.GiftID <= 0 {
 		return CommandResult{}, fmt.Errorf("gift_id is required")
@@ -542,7 +542,7 @@ func (s *Service) GiveStarGift(ctx context.Context, req GiveStarGiftRequest) (Co
 		if req.DryRun {
 			return CommandResult{Message: "dry-run completed", Details: details}, nil
 		}
-		if _, err := s.starGifts.GrantUnique(ctx, domain.AdminStarGiftGrant{
+		grant := domain.AdminStarGiftGrant{
 			SenderID:            sender,
 			Recipient:           recipient,
 			GiftID:              req.GiftID,
@@ -550,15 +550,19 @@ func (s *Service) GiveStarGift(ctx context.Context, req GiveStarGiftRequest) (Co
 			Message:             req.Message,
 			Upgrade:             req.Upgrade,
 			CommandKey:          "admin-gift:" + req.CommandID,
+			Date:                int(s.now().Unix()),
 			ModelAttributeID:    req.ModelAttributeID,
 			PatternAttributeID:  req.PatternAttributeID,
 			BackdropAttributeID: req.BackdropAttributeID,
-		}); err != nil {
-			return CommandResult{}, err
 		}
 		msg := "gift granted"
 		if req.Upgrade {
+			if _, err := s.starGifts.GrantUnique(ctx, grant); err != nil {
+				return CommandResult{}, err
+			}
 			msg = "collectible gift granted"
+		} else if err := s.starGifts.GrantStandard(ctx, grant); err != nil {
+			return CommandResult{}, err
 		}
 		return CommandResult{Message: msg, Details: details}, nil
 	})

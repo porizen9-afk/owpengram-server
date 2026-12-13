@@ -36,13 +36,17 @@ async function device(browser, register) {
   const page = await browser.newPage({ viewport: { width: 1250, height: 840 }, locale: 'en-US' });
   page.setDefaultTimeout(75000);
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  await page.getByText(/log in by phone number/i).first().click();
+  await page.getByText(/log in by RuiGram number/i).first().waitFor();
+  assert.equal(await page.title(), 'RuiGram Web');
+  await page.getByText(/log in by RuiGram number/i).first().click();
+  await page.getByText(/virtual number from RuiGram Auth/i).first().waitFor();
   const field = page.locator('[contenteditable=true]').last();
   await field.waitFor();
   await page.waitForTimeout(1000);
   await field.press('Control+a');
   await page.keyboard.type('+' + phone, { delay: 50 });
   await page.getByText(/^next$/i).first().click();
+  await page.getByText(/code from RuiGram Auth/i).first().waitFor();
   await page.locator('input:visible').last().pressSequentially(code, { delay: 120 });
   if (register) {
     await page.getByText(/^start messaging$/i).waitFor();
@@ -137,6 +141,10 @@ async function run() {
     const { Bot } = await import('../../sdk/javascript/ruigram.mjs');
     const bot = new Bot(record.bot_user_id + ':' + record.token_secret, 'http://127.0.0.1:2500');
     assert.equal((await bot.call('getMe')).username, 'ruigramecho_bot');
+    step = 'Mini App menu persistence';
+    const menu = { type: 'web_app', text: 'My profile', web_app: { url: 'https://mini.example.org/' } };
+    assert.equal(await bot.call('setChatMenuButton', { menu_button: menu }), true);
+    assert.deepEqual(await bot.call('getChatMenuButton'), menu);
     step = 'text, inline keyboard and file';
     await bot.sendMessage(owner, 'RuiGram SDK • verification');
     await bot.sendDocument(owner, path.join(root, 'sdk/README.md'));
@@ -174,6 +182,8 @@ async function run() {
     assert.equal(Number(row.sessions), 2);
     assert.equal(Number(row.balance), 1000);
     console.log('Two devices, one grant, document, callback, polling and sync OK');
+    step = 'authorized gift pack import and collectible grant';
+    await require('./gifts.cjs')(db, owner, adminKey);
   } finally {
     await browser?.close();
     if (backend?.pid && backend.exitCode === null && !backend.signalCode) {

@@ -557,6 +557,18 @@ func (s *Service) UpgradeReceipt(ctx context.Context, userID int64, commandKey s
 	return s.upgrades.StarGiftUpgradeReceipt(ctx, userID, commandKey)
 }
 
+// GrantStandard saves a non-unique catalog gift without a purchase or debit.
+func (s *Service) GrantStandard(ctx context.Context, req domain.AdminStarGiftGrant) error {
+	if s == nil || s.lifecycle == nil {
+		return domain.ErrStarGiftUnavailable
+	}
+	if err := s.lifecycle.GrantStandardStarGift(ctx, req); err != nil {
+		return err
+	}
+	s.InvalidateStarGiftCatalog()
+	return nil
+}
+
 // GrantUnique atomically assigns a freshly minted collectible to a user.
 func (s *Service) GrantUnique(ctx context.Context, req domain.AdminStarGiftGrant) (domain.AdminStarGiftGrantResult, error) {
 	if s == nil || s.upgrades == nil {

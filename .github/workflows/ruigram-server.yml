@@ -2,7 +2,7 @@ name: RuiGram server validation
 on:
   push:
     branches: [ruigram-development, ruigram/gift-preview-fixes, ruigram/continuation]
-    paths-ignore: ['PROGRESS.md', '.github/workflows/ruigram-clients.yml', 'docs/ruigram-integration.md']
+    paths-ignore: ['PROGRESS.md', 'scripts/qa-android/**', '.github/workflows/ruigram-clients.yml', 'docs/ruigram-integration.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -56,6 +56,8 @@ jobs:
           TELESRV_TEST_POSTGRES_DSN: postgres://ruigram:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:${{ job.services.postgres.ports[5432] }}/ruigram_test?sslmode=disable
         run: go test ./internal/store/postgres -count=1 -timeout=15m
       - name: Validate server packages
+        env:
+          TELESRV_TEST_RUIGRAM_SDK: "1"
         run: go test ./internal/config ./internal/webclient ./internal/app/{auth,bots,stars,users,langpack,files,account,contacts,help} ./internal/admin ./internal/adminapi ./internal/rpc ./internal/botapi ./internal/app/giftpack ./internal/app/stargifts ./cmd/telesrv-admin
       - name: Regression tests for transport admission and resource budgets
         run: go test ./internal/mtprotoedge -run 'Test.*(LoginRegisterFlow|BotFatherCreateAndBotLoginFlow|BotManagementRPCFlow|Admission|FrameBudget|Handshake|Structural|Capacity|Container|ServeServer|ServerInfo)' -count=1
@@ -95,7 +97,7 @@ jobs:
           bash scripts/build-release.sh --platform linux/amd64 --version ruigram-test --skip-web-build --out-dir dist
           archive=dist/owpengram-server-ruigram-test-linux-amd64.tar.gz
           tar -tzf "$archive" > dist/archive-contents.txt
-          for member in ruigram-vps.py sdk/javascript/ruigram.mjs sdk/python/ruigram.py gift-packs/energy-pack.zip gift-packs/grind-pack.zip data/pgcache/embedded-postgres-binaries-linux-amd64-17.5.0.txz start.sh .env.example LICENSE owpengram-ctl bin/owpengram-server bin/owpengram-admin-panel tools/ruigram_auth_bot.py docs/ruigram-deploy.ru.md; do
+          for member in ruigram-vps.py sdk/javascript/ruigram.mjs sdk/javascript/miniapp.mjs sdk/python/ruigram.py gift-packs/energy-pack.zip gift-packs/grind-pack.zip data/pgcache/embedded-postgres-binaries-linux-amd64-17.5.0.txz start.sh .env.example LICENSE owpengram-ctl bin/owpengram-server bin/owpengram-admin-panel tools/ruigram_auth_bot.py docs/ruigram-deploy.ru.md; do
             grep -Fx "owpengram-server-ruigram-test-linux-amd64/$member" dist/archive-contents.txt
           done
           (cd dist && sha256sum "$(basename "$archive")" > SHA256SUMS)
