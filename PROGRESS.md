@@ -4,15 +4,15 @@
 
 ## Текущее состояние
 
-Закрытая тестовая версия. Код сервера и админки в 5085c728, Android в 0199e18a, Windows Web Desktop в a6d9a77ee. Последующие коммиты сервера дополняют CI и документацию. Адрес VPS владельца и действующий токен доставки не настраивались.
+Закрытая тестовая версия. Код сервера и админки в 21f89c78, Android в 0199e18a, Windows Web Desktop в a6d9a77ee. Последующие коммиты сервера дополняют CI и документацию. Адрес VPS владельца и действующий токен доставки не настраивались.
 
 | Компонент | Сборка и результаты |
 |---|---|
 | Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-server/actions/runs/49068907807/artifacts/16658193934) · [запуск Android 15](https://github.com/porizen9-afk/owpengram-server/actions/runs/49098107883/artifacts/16669601447). Проверены подпись, установка, холодный старт и снимок первого экрана. Временный ключ. |
-| Windows x64 | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. [Нативный Qt](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49095552583) собирается отдельно. |
-| Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610/artifacts/16669149595) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610/artifacts/16669865769). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
-| Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610/artifacts/16669910464). Версия на сервере проверена с двумя сеансами Chromium. |
-| Проверки | [GitHub Actions](https://github.com/porizen9-afk/owpengram-server/actions/runs/49097818610) успешно завершены. Локально 85 пакетов Go с тестами, отдельно 496 тестов PostgreSQL. |
+| Windows x64 | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. [Нативный Qt](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49124828060) собирается отдельно. |
+| Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-server/actions/runs/49126433525/artifacts/16681606845) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-server/actions/runs/49126433525/artifacts/16681144669). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
+| Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-server/actions/runs/49126433525/artifacts/16681224462). Версия на сервере проверена с двумя сеансами Chromium. |
+| Проверки | [GitHub Actions](https://github.com/porizen9-afk/owpengram-server/actions/runs/49126433525) успешно завершены. Локально 85 пакетов Go с тестами, отдельно 496 тестов PostgreSQL. |
 
 Для скачивания артефактов обычно требуется вход в GitHub. По метаданным текущий срок хранения заканчивается 13 марта 2027 г. Убедитесь в совпадении контрольных сумм. SHA-256 файла RuiGram-Android.apk внутри архива — `872ec1651c5124b558ebdd561cedc266721973f033e79b093336ae0bdaa12b97`.
 
@@ -26,9 +26,9 @@
 ```text
 d7849d94f14a23904b09625614f84db0395de934eb4a4859d160d1aecfc14ddb  RuiGram-Android-test-1.zip
 b780636597b5548b987015bd10a88f119c7a07c8a9e4779b16dda76bf67f9e77  RuiGram-WebDesktop-Windows-x64.zip
-c1994aacefe0f55f5dd49522ccb4e6c743cd221d6216339c6ae7a638e3399607  RuiGram-Web.zip
-1afbd40d041ef3b806979ebeb612309a1eb2f67c274577f1e7d92d38b5882534  RuiGram-server-linux.zip
-f4197acbf6ec087c439afaebf307511a03191cb3e7d7d5c33937cd709dd63d4d  RuiGram-VPS-linux-amd64.zip
+e4d55c2206645b0c34333416a04a5775753aecd644d5ff0a463287ddfc251630  RuiGram-Web.zip
+032d34a6e6f29a5725a85ff157e02244f6e5afeacd02c897222e5eef18329cd4  RuiGram-server-linux.zip
+b3e161eae1d0bfaf6482d83644dbe4da589cb823714aaf73fd2b075a763f609d  RuiGram-VPS-linux-amd64.zip
 ```
 
 </details>
@@ -127,6 +127,9 @@ RuiGram Auth выдаёт внутренний номер в личном чат
 - В Android 92e52363 для новой регистрации через виртуальный номер убраны чтение номера с SIM, запросы прав на звонки и ожидание SMS. Добавлены подсказки EN/RU про RuiGram Auth. Кеши будущих токенов привязаны к адресу, порту и открытому ключу. Старые токены без указания сервера не пересылаются. Убран вывод токенов в отладочный лог. [Сборка APK](https://github.com/porizen9-afk/owpengram-server/actions/runs/49125957068) запущена.
 - Ранее в IntroActivity оставалась ссылка на server_owpengram.png. Для экрана приветствия и штатной иконки APK взят оригинальный PNG 256×256 без перекодирования из ruigram.ico репозитория Desktop. Сохранены альтернативные значки. [Web Desktop a6d9a77ee](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721) с тем же ICO прошёл запуск на Windows и проверку WebView2.
 - У сервера с названием RuiGram теперь есть стандартный значок для обнаружения и системного чата. Приоритет остаётся за значком оператора. В Web обновлены манифесты, графика PWA и значок непрочитанных сообщений. Для пересборки размеров после импорта Web выполнить `go run ./scripts/webicons`. Локально прошли тесты webclient, доступности и приоритета иконок в mtprotoedge, а также рендеринга аватаров в files.
+
+- Сборка сервера [21f89c78](https://github.com/porizen9-afk/owpengram-server/actions/runs/49126433525) прошла. Локально повторена проверка с чистой базой, двумя сеансами Chromium и оригинальной иконкой на форме ввода номера. Обнаружен остаточный заголовок вкладки OwpenGram Web при первом открытии. Подсказка пока просит обычный номер.
+- На JVM 21 с изолированным хранилищем в памяти проверен исходный AuthTokensHelper.java из 92e52363. Подтверждены смена порта, адреса, ключа и слота, игнорирование безымянных старых записей, пропуск повреждённой записи, лимит 20 последних элементов каждого типа и очистка. Это проверка логики с тестовыми реализациями Android и TL, запуск APK проверяется отдельно.
 
 ## Как продолжать работу
 
