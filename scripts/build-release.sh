@@ -131,6 +131,12 @@ for platform in "${PLATFORMS[@]}"; do
   mkdir -p "$stage_dir/tools" "$stage_dir/docs"
   cp tools/ruigram_auth_bot.py "$stage_dir/tools/ruigram_auth_bot.py"
   cp docs/ruigram-deploy.ru.md "$stage_dir/docs/ruigram-deploy.ru.md"
+  cp scripts/ruigram-vps.py "$stage_dir/"
+  cp -r gift-packs "$stage_dir/"
+  mkdir -p "$stage_dir/sdk"/{python,javascript}
+  cp sdk/README.md "$stage_dir/sdk/"
+  cp sdk/python/*.py "$stage_dir/sdk/python/"
+  cp sdk/javascript/*.mjs "$stage_dir/sdk/javascript/"
   cp deploy/docker-compose.yml "$stage_dir/deploy/docker-compose.yml"
   cp -r data/langpack "$stage_dir/data/langpack"
   cp -r data/sticker-seed "$stage_dir/data/sticker-seed"
@@ -145,9 +151,13 @@ for platform in "${PLATFORMS[@]}"; do
     read -r pg_os pg_arch <<<"$(pg_os_arch "$goos" "$goarch")"
     if [[ -n "$pg_os" ]]; then
       ok "Pre-bundling embedded PostgreSQL ($pg_os/$pg_arch)..."
-      jar_url="https://repo1.maven.org/maven2/io/zonky/test/postgres/embedded-postgres-binaries-$pg_os-$pg_arch/$PG_VERSION/embedded-postgres-binaries-$pg_os-$pg_arch-$PG_VERSION.jar"
+      jar_url="https://repo.maven.apache.org/maven2/io/zonky/test/postgres/embedded-postgres-binaries-$pg_os-$pg_arch/$PG_VERSION/embedded-postgres-binaries-$pg_os-$pg_arch-$PG_VERSION.jar"
       tmp_jar=$(mktemp)
       if curl -fsSL "$jar_url" -o "$tmp_jar"; then
+        if [[ "$pg_os/$pg_arch/$PG_VERSION" == "linux/amd64/17.5.0" ]]; then
+          actual=$(openssl dgst -sha256 -r "$tmp_jar" | cut -d' ' -f1)
+          [[ "$actual" == 646f3269075d1a23904127374e3cdbcef96beb32979fedee25d835877400fcbe ]] || die "Unexpected embedded PostgreSQL checksum"
+        fi
         mkdir -p "$stage_dir/data/pgcache"
         unzip -p "$tmp_jar" '*.txz' > "$stage_dir/data/pgcache/embedded-postgres-binaries-$pg_os-$pg_arch-$PG_VERSION.txz"
         ok "Bundled embedded-postgres-binaries-$pg_os-$pg_arch-$PG_VERSION.txz"

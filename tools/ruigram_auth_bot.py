@@ -304,6 +304,11 @@ def main():
     parser = argparse.ArgumentParser(description="RuiGram Auth")
     parser.add_argument("--reserve", nargs=2, metavar=("PRIVATE_CHAT_ID", "NUMBER"))
     args = parser.parse_args()
+    # Coordinate Linux maintenance with ruigram-vps.py when run from the release root.
+    if os.name == "posix" and os.path.isfile("ruigram-vps.py"):
+        import fcntl
+        root_fd = os.open(".", os.O_RDONLY)
+        fcntl.flock(root_fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
     registry = Registry(os.environ.get("RUIGRAM_AUTH_DB","data/ruigram-auth/accounts.sqlite3"))
     if args.reserve:
         chat_id, phone = args.reserve

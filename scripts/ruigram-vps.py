@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Offline installer and backup for an unpacked RuiGram Linux release."""
+import argparse
+import contextlib
+import fcntl
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import tarfile
+import tempfile
+from datetime import datetime, timezone
+
+ROOT = Path(__file__).resolve().parent
+PROGRAMS = ("owpengram-ctl", "bin/owpengram-server", "bin/owpengram-admin-panel", "start.sh")
+PAYLOAD = (*PROGRAMS, "LICENSE", "README.md", ".env.example", "ruigram-vps.py",
+           "sdk", "tools/ruigram_auth_bot.py", "docs", "deploy", "gift-packs",
+           "data/langpack", "data/sticker-seed", "data/pgcache")
+
+
+def check(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+
+@contextlib.contextmanager
+def lock(root, exclusive):
+    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_NB | (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH))
+        except BlockingIOError:
+            raise SystemExit("Stop RuiGram and RuiGram Auth before maintenance.")
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def offline(root):
+    check((root / "owpengram-ctl").is_file() and (root / ".env").is_file(),
+          "Expected an initialized RuiGram installation.")
+    state = root / ".server_panel.json"
+    if state.exists():
+        for key, pid in json.loads(state.read_text()).items():
+            if key.endswith("_pid") and pid and int(pid) > 0:
+                try:
+                    os.kill(int(pid), 0)
+                except ProcessLookupError:
+                    continue
+                raise SystemExit("A service is still running. Stop it first.")
+    env = {}
+    for line in (root / ".env").read_text().splitlines():
+        key, sep, value = line.partition("=")
+        if sep:
+            env[key.strip()] = value.strip().strip('"').strip("'")
+    if (env.get("TELESRV_POSTGRES_DSN") or env.get("TELESRV_POSTGRES_MODE") == "external"
+            or env.get("TELESRV_S3_ENDPOINT") or env.get("TELESRV_BLOB_BACKEND") == "s3"):
+        raise SystemExit("External PostgreSQL or S3 requires a coordinated external backup.")
+    for key, value in env.items():
+        if value and key.endswith(("_DIR", "_FILE", "_RSA_KEY", "_AUTH_DB")):
+            check((root / value).resolve().is_relative_to(root), f"External path in {key}.")
+    for base, dirs, files in os.walk(root, onerror=fail_walk):
+        check("postmaster.pid" not in files, "PostgreSQL may still be running.")
+        for name in dirs + files:
+            path = Path(base) / name
+            mode = path.lstat().st_mode
+            check(stat.S_ISREG(mode) or stat.S_ISDIR(mode), f"Unsupported file or symlink {path}")
+
+
+def fail_walk(error):
+    raise error
+
+
+def backup(root):
+    offline(root)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+    dst = root.with_name(root.name + "-" + stamp + ".tar.gz")
+    with tempfile.NamedTemporaryFile(dir=root.parent, prefix=".backup-") as tmp:
+        with tarfile.open(fileobj=tmp, mode="w:gz", compresslevel=2) as archive:
+            archive.add(root, arcname=root.name)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+        offline(root)
+        os.link(tmp.name, dst)
+    print("Private backup", dst, flush=True)
+    return dst
+
+
+def install(target, update):
+    check(not target.is_symlink(), "Refusing a symbolic link.")
+    target = target.resolve()
+    check(not (ROOT.is_relative_to(target) or target.is_relative_to(ROOT)), "Use separate directories.")
+    check(not (ROOT / ".env").exists(), "Run install/update from a clean unpacked release.")
+    check(all((ROOT / x).is_file() for x in PROGRAMS), "Unpack the Linux distribution first.")
+    check(target.is_dir() if update else not target.exists(), "Use install for a new path or update for an existing installation.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with lock(target if update else target.parent, True), tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        stage = Path(tmp) / "new"
+        if update:
+            previous = backup(target).with_suffix(".previous")
+            shutil.copytree(target, stage)
+        else:
+            stage.mkdir(mode=0o700)
+        for rel in PAYLOAD:
+            src, dst = ROOT / rel, stage / rel
+            if rel == "data/pgcache" and not src.exists():
+                continue
+            if src.is_dir():
+                shutil.copytree(src, dst, dirs_exist_ok=True)
+            else:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+        for name in PROGRAMS:
+            (stage / name).chmod(0o700)
+        stage.chmod(0o700)
+        if update:
+            offline(target)
+            target.rename(previous)
+        try:
+            stage.rename(target)
+        except BaseException:
+            if update:
+                previous.rename(target)
+            raise
+        if update:
+            print("Previous installation", previous)
+        print("Installed", target)
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    for name in ("install", "update"):
+        commands.add_parser(name).add_argument("target", type=Path)
+    for name in ("start", "stop", "status", "backup"):
+        commands.add_parser(name)
+    args = parser.parse_args()
+    if args.action in ("install", "update"):
+        install(args.target, args.action == "update")
+    elif args.action == "backup":
+        with lock(ROOT, True):
+            backup(ROOT)
+    else:
+        os.chdir(ROOT)
+        os.environ.setdefault("GOMEMLIMIT", "1152MiB")
+        os.environ.setdefault("GOMAXPROCS", "2")
+        with lock(ROOT, False) as fd:
+            os.set_inheritable(fd, True)
+            os.execv("./start.sh", ["./start.sh"] + ([] if args.action == "start" else [args.action]))
+
+
+if __name__ == "__main__":
+    main()
