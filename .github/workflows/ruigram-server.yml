@@ -109,8 +109,8 @@ jobs:
             grep -Fx "owpengram-server-ruigram-test-linux-amd64/$member" dist/archive-contents.txt
           done
           (cd dist && sha256sum "$(basename "$archive")" > SHA256SUMS)
-      - name: Verify the actual VPS archive starts the first-run panel
-        timeout-minutes: 4
+      - name: Verify VPS panel startup and offline PostgreSQL and Auth recovery
+        timeout-minutes: 9
         run: |
           set -euo pipefail
           umask 077
@@ -129,6 +129,13 @@ jobs:
           python3 ruigram-vps.py stop
           wait "$ctl" || test $? = 143
           trap - EXIT
+          cd "$GITHUB_WORKSPACE"
+          mkdir "$stage/pg"
+          tar -xJf "$stage/ruigram/data/pgcache/embedded-postgres-binaries-linux-amd64-17.5.0.txz" -C "$stage/pg"
+          chmod u+x "$stage/pg/bin/"*
+          python3 "$stage/owpengram-server-ruigram-test-linux-amd64/ruigram-vps.py" install "$stage/recovery/ruigram"
+          cp "$stage/recovery/ruigram/.env.example" "$stage/recovery/ruigram/.env"
+          bash scripts/check-vps-backup.sh "$stage/recovery" "$stage/pg"
       - uses: actions/upload-artifact@v4
         with:
           name: RuiGram-VPS-linux-amd64

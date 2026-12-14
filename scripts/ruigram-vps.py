@@ -3,6 +3,7 @@
 import argparse
 import contextlib
 import fcntl
+import gzip
 import json
 import os
 from pathlib import Path
@@ -87,6 +88,58 @@ def backup(root):
     return dst
 
 
+def unpack_backup(source, stage):
+    # RuiGram backups have a single directory, regular files and no links.
+    # Never extract ownership, special files, setuid bits or external paths.
+    prefix = None
+    with gzip.open(source, 'rb') as raw, tarfile.open(fileobj=raw, mode='r:') as archive:
+        for entry in archive:
+            parts = entry.name.split('/')
+            check(all(p not in ('', '.', '..') for p in parts), "Invalid backup path.")
+            if prefix is None:
+                check(len(parts) == 1 and entry.isdir(), "Expected an installation directory.")
+                prefix = parts[0]
+                continue
+            check(parts[0] == prefix and len(parts) > 1, "Unexpected backup root.")
+            dst = stage.joinpath(*parts[1:])
+            if entry.isdir():
+                dst.mkdir(mode=0o700)
+                continue
+            check(entry.type in (tarfile.REGTYPE, tarfile.AREGTYPE) and not entry.sparse,
+                  "Only ordinary files can be restored.")
+            with archive.extractfile(entry) as src, dst.open("xb") as out:
+                shutil.copyfileobj(src, out, length=1024 * 1024)
+            dst.chmod(0o700 if entry.mode & stat.S_IXUSR else 0o600)
+        # tarfile stops at the tar end marker. Read through the gzip trailer
+        # as well so a truncated file or CRC mismatch aborts before publication.
+        while raw.read(1024 * 1024):
+            pass
+
+
+def restore(source, target):
+    check(source.is_file(), "Specify a private RuiGram backup.")
+    check(not target.is_symlink() and not target.exists(), "Use a new recovery directory.")
+    target = target.resolve()
+    check(not target.is_relative_to(ROOT), "Restore outside the installation.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with lock(target.parent, True), tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        stage = Path(tmp) / "restored"
+        stage.mkdir(mode=0o700)
+        try:
+            unpack_backup(source, stage)
+        except (tarfile.TarError, EOFError, OSError) as exc:
+            raise SystemExit("Cannot read the backup or write the recovery directory.") from exc
+        check(all((stage / x).is_file() for x in (*PROGRAMS, 'ruigram-vps.py', '.env')),
+              "Incomplete backup. Use the archive from the backup command.")
+        offline(stage)
+        for name in PROGRAMS:
+            (stage / name).chmod(0o700)
+        (stage / ".env").chmod(0o600)
+        check(not target.exists() and not target.is_symlink(), "Recovery directory already exists.")
+        stage.rename(target)
+    print("Restored without starting services", target)
+
+
 def repair_first_release_limits(path):
     # Only the unmodified, invalid small-VPS preset. Keep manual settings
     # and every unrelated byte, including comments and line endings.
@@ -159,11 +212,16 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     for name in ("install", "update"):
         commands.add_parser(name).add_argument("target", type=Path)
+    recovery = commands.add_parser("restore")
+    recovery.add_argument("archive", type=Path)
+    recovery.add_argument("target", type=Path)
     for name in ("start", "stop", "status", "backup"):
         commands.add_parser(name)
     args = parser.parse_args()
     if args.action in ("install", "update"):
         install(args.target, args.action == "update")
+    elif args.action == "restore":
+        restore(args.archive, args.target)
     elif args.action == "backup":
         with lock(ROOT, True):
             backup(ROOT)
