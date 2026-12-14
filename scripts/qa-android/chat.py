@@ -1,5 +1,6 @@
 """Round-trip a synthetic message through Android, PostgreSQL and the Bot API."""
 
+import csv
 import http.client
 import json
 import os
@@ -42,6 +43,19 @@ def create_echo():
     return owner, Bot(token, 'http://127.0.0.1:2500')
 
 
+def visible_word(word):
+    # DialogCell only publishes some labels after a focus event. Find the
+    # actual rendered text on this synthetic device when no node exposes it.
+    raw = subprocess.check_output(
+        ['tesseract', 'stdin', 'stdout', '--psm', '11', 'tsv'],
+        input=adb('exec-out', 'screencap', '-p'), stderr=subprocess.DEVNULL, timeout=15)
+    for row in csv.DictReader(raw.decode().splitlines(), delimiter='\t', quoting=csv.QUOTE_NONE):
+        if (row.get('text') or '').strip().casefold() == word.casefold():
+            return (int(row['left']) + int(row['width']) // 2,
+                    int(row['top']) + int(row['height']) // 2)
+    return None
+
+
 def wait_chat():
     end = time.monotonic() + 85
     while time.monotonic() < end:
@@ -58,7 +72,7 @@ def wait_chat():
             adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
             continue
         for node in root.iter('node'):
-            label = node.get('text') or node.get('content-desc') or ''
+            label = ' '.join(filter(None, (node.get('text'), node.get('content-desc'))))
             is_chat = 'MobileEcho' in label or 'Mobile delivery' in label
             # Keep notification, contacts and storage permissions denied.
             dismiss = re.fullmatch(r"Not now|Later|Don[’']t allow|Deny|Skip|Cancel|Continue", label, re.I)
@@ -71,6 +85,12 @@ def wait_chat():
             if is_chat:
                 return
             break
+        else:
+            match = visible_word('MobileEcho')
+            if match:
+                screen('inbox')
+                adb('shell', 'input', 'tap', *match)
+                return
     screen('inbox-failure')
     raise RuntimeError('Bot conversation did not appear')
 
@@ -80,13 +100,20 @@ def check():
     bot.send_message(owner, 'Mobile delivery')
     wait_chat()
     time.sleep(2)
-    locate('Mobile delivery', 'message received on device')
+    try:
+        locate('Mobile delivery', 'message received on device', 10, capture=False)
+    except RuntimeError:
+        if not (visible_word('Mobile') and visible_word('delivery')):
+            screen('delivery-failure')
+            raise
     screen('received')
     try:
         composer = locate('^Message$', 'message composer', 9, capture=False)
     except RuntimeError:
-        tap('^Start$', 'start conversation with the bot')
-        composer = locate('^Message$', 'message composer')
+        composer = visible_word('Message')
+        if not composer:
+            tap('^Start$', 'start conversation with the bot')
+            composer = locate('^Message$', 'message composer')
     adb('shell', 'input', 'tap', *composer)
     response = 'MobileReply' + uuid.uuid4().hex[:8]
     adb('shell', 'input', 'text', response)
@@ -97,7 +124,12 @@ def check():
             message = update.get('message', {})
             if message.get('text') == response and message.get('from', {}).get('id') == owner:
                 bot.send_message(owner, 'Reply received')
-                locate('Reply received', 'round trip acknowledgement')
+                try:
+                    locate('Reply received', 'round trip acknowledgement', 18, capture=False)
+                except RuntimeError:
+                    if not (visible_word('Reply') and visible_word('received')):
+                        screen('receipt-failure')
+                        raise
                 screen('chat')
                 print('Android -> local Bot API -> Android message round trip OK')
                 return

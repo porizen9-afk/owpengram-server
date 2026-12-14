@@ -266,7 +266,9 @@ jobs:
           repository: porizen9-afk/owpengram-server
           ref: ${{ inputs.server_revision || github.sha }}
           path: qa
-          sparse-checkout: scripts/qa-android
+          sparse-checkout: |
+            scripts/qa-android
+            scripts/qa-web
           persist-credentials: false
       - name: Register over MTProto and verify the account, session and Stars
         timeout-minutes: 7
@@ -291,11 +293,29 @@ jobs:
           adb exec-out screencap -p > results/profile-failure.png
           echo 'Missing expected signup state'
           exit 1
+      - name: Install local text recognition for custom Android views
+        run: |
+          if ! command -v tesseract; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+          fi
       - name: Check Android chat delivery and Bot API reply
         timeout-minutes: 5
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: python3 qa/scripts/qa-android/chat.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check live Android and Web synchronization and single Stars grant
+        timeout-minutes: 7
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          npm ci --prefix qa/scripts/qa-web --ignore-scripts --no-fund --no-audit
+          export CHROME_BIN="$(command -v google-chrome)"
+          test -x "$CHROME_BIN"
+          node qa/scripts/qa-web/android-sync.cjs
       - name: Stop local RuiGram
         if: always()
         run: |
