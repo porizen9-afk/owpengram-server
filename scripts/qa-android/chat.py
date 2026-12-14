@@ -63,7 +63,7 @@ def wait_chat():
         try:
             adb('shell', 'uiautomator', 'dump', '/sdcard/ruigram.xml')
             root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ruigram.xml'))
-        except (subprocess.CalledProcessError, ET.ParseError):
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
             continue
         # The in-app notification sheet obscures dialogs on first launch.
         # Dismiss it without granting runtime permissions on the test device.

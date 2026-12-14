@@ -23,7 +23,7 @@ def locate(pattern, label, timeout=30, capture=True):
         try:
             adb('shell', 'uiautomator', 'dump', '/sdcard/ruigram.xml')
             root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ruigram.xml'))
-        except (subprocess.CalledProcessError, ET.ParseError):
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
             continue
         # A cold, resource-constrained CI device may show a system launcher
         # dialog over the app. Never dismiss a failure of RuiGram itself.

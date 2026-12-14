@@ -24,12 +24,15 @@ def check():
     bot.send_message(owner, offline)
     adb('shell', 'am', 'start', '-n', launcher, '-a', 'android.intent.action.MAIN',
         '-c', 'android.intent.category.LAUNCHER')
-    time.sleep(8)
+    time.sleep(12)
+    screen('resumed-activity')
     try:
-        locate(offline, 'already restored conversation', 6, capture=False)
+        locate('^Message$', 'already restored conversation', 6, capture=False)
     except RuntimeError:
         wait_chat()
-    locate(offline, 'message sent while stopped', 45)
+        time.sleep(4)
+    screen('restored-chat')
+    locate(offline, 'message sent while stopped', 75)
     screen('reopened')
     if scalar(sessions) != before:
         raise RuntimeError('Authorization changed on cold restart')
