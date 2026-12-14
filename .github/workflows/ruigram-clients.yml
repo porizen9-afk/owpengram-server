@@ -120,6 +120,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
+          repository: ${{ needs.apk.result == 'success' && github.repository || 'porizen9-afk/owpengram-server' }}
           run-id: ${{ needs.apk.result == 'success' && github.run_id || '49125957068' }}
           name: RuiGram-Android-test-${{ needs.apk.result == 'success' && github.run_number || '6' }}
           path: apk
