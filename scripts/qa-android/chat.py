@@ -1,0 +1,98 @@
+"""Round-trip a synthetic message through Android, PostgreSQL and the Bot API."""
+
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import uuid
+import xml.etree.ElementTree as ET
+
+from signup import adb, locate, screen, tap
+
+# Use the SDK and the database from the same disposable distribution.
+sys.path.insert(0, str(Path("server/sdk/python").resolve()))
+from ruigram import Bot
+
+
+def scalar(query):
+    return subprocess.check_output([
+        'docker', 'exec', os.environ['PG_CONTAINER'], 'psql', '-U', 'ruigram',
+        '-d', 'ruigram_test', '-At', '-v', 'ON_ERROR_STOP=1', '-c', query,
+    ], text=True, timeout=15).strip()
+
+
+def create_echo():
+    owner = int(scalar("SELECT id FROM users WHERE phone='15550004243' AND first_name='RuiMobile'"))
+    secret = Path(os.environ['RUNNER_TEMP'], 'fixture-admin').read_text()
+    conn = http.client.HTTPConnection('127.0.0.1', 2526, timeout=15)
+    try:
+        conn.request('POST', '/v1/bots/create', json.dumps({
+            'command_id': str(uuid.uuid4()), 'actor': 'android-test', 'reason': 'local chat test',
+            'owner_user_id': owner, 'name': 'MobileEcho', 'username': 'ruigrammobile_bot',
+        }), {'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json'})
+        if conn.getresponse().status != 200:
+            raise RuntimeError('Test bot creation failed')
+    finally:
+        conn.close()
+    token = scalar("SELECT bot_user_id || ':' || token_secret FROM bots WHERE owner_user_id=" + str(owner))
+    return owner, Bot(token, 'http://127.0.0.1:2500')
+
+
+def wait_chat():
+    end = time.monotonic() + 85
+    while time.monotonic() < end:
+        time.sleep(2)
+        try:
+            adb('shell', 'uiautomator', 'dump', '/sdcard/ruigram.xml')
+            root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ruigram.xml'))
+        except (subprocess.CalledProcessError, ET.ParseError):
+            continue
+        for node in root.iter('node'):
+            label = node.get('text') or node.get('content-desc') or ''
+            is_chat = 'MobileEcho' in label or 'Mobile delivery' in label
+            # Keep notification, contacts and storage permissions denied.
+            dismiss = re.fullmatch(r"Not now|Later|Don[’']t allow|Deny|Skip|Cancel", label, re.I)
+            if not (is_chat or dismiss):
+                continue
+            x, y, right, bottom = map(int, re.findall(r'\d+', node.get('bounds')))
+            if is_chat:
+                screen('inbox')
+            adb('shell', 'input', 'tap', (x + right) // 2, (y + bottom) // 2)
+            if is_chat:
+                return
+            break
+    screen('inbox-failure')
+    raise RuntimeError('Bot conversation did not appear')
+
+
+def check():
+    owner, bot = create_echo()
+    bot.send_message(owner, 'Mobile delivery')
+    wait_chat()
+    time.sleep(2)
+    locate('Mobile delivery', 'message received on device')
+    screen('received')
+    tap('^Message$', 'message composer')
+    response = 'MobileReply' + uuid.uuid4().hex[:8]
+    adb('shell', 'input', 'text', response)
+    tap('^Send$', 'send reply')
+    end = time.monotonic() + 35
+    while time.monotonic() < end:
+        for update in bot.call('getUpdates', timeout=2):
+            message = update.get('message', {})
+            if message.get('text') == response and message.get('from', {}).get('id') == owner:
+                bot.send_message(owner, 'Reply received')
+                locate('Reply received', 'round trip acknowledgement')
+                screen('chat')
+                print('Android -> local Bot API -> Android message round trip OK')
+                return
+    screen('send-failure')
+    raise RuntimeError('Polling did not receive Android reply')
+
+
+if __name__ == '__main__':
+    check()

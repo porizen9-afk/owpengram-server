@@ -154,8 +154,8 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          repository: ${{ inputs.integrated && github.repository || 'porizen9-afk/owpengram-server' }}
-          run-id: ${{ inputs.integrated && github.run_id || '49126433525' }}
+          repository: ${{ inputs.integrated && github.repository || 'porizen9-afk/owpengram-desktop-client' }}
+          run-id: ${{ inputs.integrated && github.run_id || '49240229281' }}
           name: RuiGram-VPS-linux-amd64
           path: server
       - name: Start fresh RuiGram for the Android client
@@ -180,6 +180,7 @@ jobs:
           export TELESRV_ADMIN_SESSION_KEY="$(openssl rand -hex 32)"
           export TELESRV_DEV_AUTH_CODE="$(shuf -i 100000-999999 -n1)"
           printf %s "$TELESRV_DEV_AUTH_CODE" > "$RUNNER_TEMP/fixture-code"
+          printf %s "$TELESRV_ADMIN_API_TOKEN" > "$RUNNER_TEMP/fixture-admin"
           ./bin/owpengram-server > "$RUNNER_TEMP/ruigram.log" 2>&1 &
           backend=$!
           echo "$backend" > "$RUNNER_TEMP/ruigram.pid"
@@ -290,10 +291,16 @@ jobs:
           adb exec-out screencap -p > results/profile-failure.png
           echo 'Missing expected signup state'
           exit 1
+      - name: Check Android chat delivery and Bot API reply
+        timeout-minutes: 5
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 qa/scripts/qa-android/chat.py
       - name: Stop local RuiGram
         if: always()
         run: |
           : > "$RUNNER_TEMP/fixture-code"
+          : > "$RUNNER_TEMP/fixture-admin"
           if test -f "$RUNNER_TEMP/ruigram.pid"; then kill "$(cat "$RUNNER_TEMP/ruigram.pid")" || true; fi
       - name: Stop emulator
         if: always()
