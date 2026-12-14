@@ -4,16 +4,16 @@
 
 ## Текущее состояние
 
-Закрытая тестовая версия. Код сервера и админки в 5762f595, Android в ca8c05d0, нативный Windows RC22 в 0c85bb08b, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
+Закрытая тестовая версия. Код сервера и админки в a0656c88, Android в ca8c05d0, нативный Windows RC22 в 0c85bb08b, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
 
 | Компонент | Сборка и результаты |
 |---|---|
 | Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732116696) · [проверка подписи и манифеста](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732431615). com.ruigram.messenger 13.2.1, подписи v1 и v2. Временный ключ отличается от подписи предыдущей сборки. [Заставка](docs/screenshots/android-15-splash.png) · [Приветствие](docs/screenshots/android-15-welcome.png) · [Переписка](docs/screenshots/android-15-sync.png) |
 | Windows x64 | [Установщик, переносная версия и EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49239641158/artifacts/16736427574) · [нативный бинарный файл с лицензиями](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49239641158/artifacts/16736133734). [Проверены установка, запуск и удаление RC22](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49309678417). Старая картинка на экране приветствия. |
 | Windows Web Desktop | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. |
-| Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49247664413/artifacts/16731164621) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49247664413/artifacts/16732173497). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
-| Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49247664413/artifacts/16733390121). Версия на сервере проверена с двумя сеансами Chromium. |
-| Проверки | [Серверное задание в GitHub Actions](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49247664413/job/151509553544) успешно завершено. Локально 85 пакетов Go с тестами, отдельно 497 тестов PostgreSQL. |
+| Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765201020) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765840322). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
+| Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765195853). Версия на сервере проверена с двумя сеансами Chromium. |
+| Проверки | [Серверное задание в GitHub Actions](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/job/151727213347) успешно завершено. Локально 85 пакетов Go с тестами, отдельно 497 тестов PostgreSQL. |
 
 Для скачивания артефактов обычно требуется вход в GitHub. По метаданным текущий срок хранения заканчивается 13–14 марта 2027 г. Убедитесь в совпадении контрольных сумм. SHA-256 файла RuiGram-Android.apk внутри архива — `9e1513a44a2bb4c158b9df93af8c9bd6a84a567ea45c54122de1aafc53aa8a92`.
 
@@ -29,9 +29,9 @@
 a5ab96ccc63aaf0056f8d0bc99c81c906ba0884ed7bba9ba0769f516abfcb7ea  RuiGram-Windows-x64-rc-22.zip
 9fd325e0d3964e93d5b1cf4f6e782e508457733855f0ba15c704e79cf3c7f981  RuiGram-Windows-native-22.zip
 b780636597b5548b987015bd10a88f119c7a07c8a9e4779b16dda76bf67f9e77  RuiGram-WebDesktop-Windows-x64.zip
-14f7b6c5d4908c08add6308b97306a2735135195ad3921c9f19c38f60e6591e4  RuiGram-Web.zip
-93553b35f62db6bb3fc5cc2966f92d2c302e83e203e0cba0cc2b8320434c1969  RuiGram-server-linux.zip
-9a376647aaad162b837c6cdb4303cc87c4f154342d56d1a4f0371fa32a428b6d  RuiGram-VPS-linux-amd64.zip
+7b15d62c094180b450233406cbb01f7fea26a313a0970652c5d9b52cd0e1214b  RuiGram-Web.zip
+7a8aaf831843c40fb8d07e0312b2a3e0f14f0e6d24a634b1280a2f40c5d63698  RuiGram-server-linux.zip
+58a3114c2b706edd594134222bfaa55916079b07b199feab6db2d1e74c292a02  RuiGram-VPS-linux-amd64.zip
 ```
 
 </details>
@@ -207,6 +207,9 @@ RuiGram Auth выдаёт внутренний номер в личном чат
 
 - В Python и JavaScript SDK добавлены методы отправки изображений, музыки, голосовых, видео, кружков, стикеров и анимаций с диска. Сохранилась прежняя сигнатура sendDocument. Node.js использует файловый Blob. Дублирующий файл нельзя передать через параметры.
 - Пройден протокольный тест multipart для всех восьми типов вложений в обоих языках, тест совместимости подписей Mini Apps и браузерный сценарий с PostgreSQL. В нём реальный Bot API принял изображение PNG через JavaScript SDK и вернул объект photo, оба браузера получили подпись фото. Аудио и видео на физических устройствах отдельно не проверены.
+
+- [Проверка 49309534617](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49309534617/artifacts/16763382377) с сервером 5762f595 и существующим APK завершена успешно. Подтверждены регистрация, бонус, диалог с ботом и обмен через два клиента.
+- [Сервер и Web с обновлёнными SDK a0656c88](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682) прошли все этапы. Ссылки и контрольные суммы обновлены. В [49312545569](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49312545569) добавлен холодный старт Android с сообщением за время отсутствия и получением вложений.
 
 ## Как продолжать работу
 
