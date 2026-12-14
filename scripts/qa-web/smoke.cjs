@@ -1,5 +1,6 @@
 // Test only on a disposable, loopback PostgreSQL instance. The database is
 // generated here. The application never opens the supplied control database.
+const device = require('./device.cjs');
 const { chromium } = require('playwright-core');
 const { Client } = require('pg');
 const { randomBytes, randomInt, randomUUID } = require('node:crypto');
@@ -29,31 +30,6 @@ async function until(label, action, timeout = 60000) {
     await delay(350);
   } while (Date.now() < end);
   throw new Error('timeout');
-}
-
-async function device(browser, register) {
-  step = register ? 'initial registration' : 'second device sign-in';
-  const page = await browser.newPage({ viewport: { width: 1250, height: 840 }, locale: 'en-US' });
-  page.setDefaultTimeout(75000);
-  await page.goto(base, { waitUntil: 'domcontentloaded' });
-  await page.getByText(/log in by RuiGram number/i).first().waitFor();
-  assert.equal(await page.title(), 'RuiGram Web');
-  await page.getByText(/log in by RuiGram number/i).first().click();
-  await page.getByText(/virtual number from RuiGram Auth/i).first().waitFor();
-  const field = page.locator('[contenteditable=true]').last();
-  await field.waitFor();
-  await page.waitForTimeout(1000);
-  await field.press('Control+a');
-  await page.keyboard.type('+' + phone, { delay: 50 });
-  await page.getByText(/^next$/i).first().click();
-  await page.getByText(/code from RuiGram Auth/i).first().waitFor();
-  await page.locator('input:visible').last().pressSequentially(code, { delay: 120 });
-  if (register) {
-    await page.getByText(/^start messaging$/i).waitFor();
-    await page.locator('[contenteditable=true]').first().fill('RuiTestAlpha');
-    await page.getByText(/^start messaging$/i).click();
-  }
-  return page;
 }
 
 async function openChat(page) {
@@ -120,7 +96,8 @@ async function run() {
     assert.equal((await fetch(base, { headers: { 'If-None-Match': tag } })).status, 304);
     browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || '/usr/bin/chromium',
       headless: true, args: ['--disable-dev-shm-usage'] });
-    const first = await device(browser, true);
+    step = 'initial registration';
+    const first = await device(browser, code, true);
     const owner = await until('signup and Stars grant', async () => {
       const { rows } = await db.query(
         'SELECT u.id,b.balance FROM users u JOIN stars_balances b ON b.user_id=u.id WHERE u.phone=$1', [phone]);
@@ -164,7 +141,8 @@ async function run() {
     const callback = await until(step, async () => (await bot.call('getUpdates', { offset: started.update_id + 1, timeout: 1 }))
       .find(u => u.callback_query?.data === 'confirmed'));
     await bot.call('answerCallbackQuery', { callback_query_id: callback.callback_query.id, text: 'OK' });
-    const second = await device(browser, false);
+    step = 'second device sign-in';
+    const second = await device(browser, code);
     await openChat(second);
     step = 'cross-device sync';
     const message = 'Synced ' + randomUUID().slice(-9);
