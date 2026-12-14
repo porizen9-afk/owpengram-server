@@ -4,6 +4,12 @@ on:
     branches: [ruigram-development, ruigram/gift-preview-fixes, ruigram/continuation]
     paths-ignore: ['PROGRESS.md', 'scripts/qa-android/**', '.github/workflows/ruigram-clients.yml', 'docs/ruigram-integration.md']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      server_revision:
+        description: Pinned public RuiGram server source for compatibility tests
+        type: string
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -27,6 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: porizen9-afk/owpengram-server
+          ref: ${{ inputs.server_revision || github.sha }}
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
