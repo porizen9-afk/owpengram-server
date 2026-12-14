@@ -152,7 +152,7 @@ jobs:
         with:
           github-token: ${{ github.token }}
           repository: ${{ inputs.integrated && github.repository || 'porizen9-afk/owpengram-desktop-client' }}
-          run-id: ${{ inputs.integrated && github.run_id || '49245638566' }}
+          run-id: ${{ inputs.integrated && github.run_id || '49247664413' }}
           name: RuiGram-VPS-linux-amd64
           path: server
       - name: Start fresh RuiGram for the Android client
