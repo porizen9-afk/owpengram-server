@@ -51,11 +51,17 @@ def wait_chat():
             root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ruigram.xml'))
         except (subprocess.CalledProcessError, ET.ParseError):
             continue
+        # The in-app notification sheet obscures dialogs on first launch.
+        # Dismiss it without granting runtime permissions on the test device.
+        if any('Turn on notifications' in (n.get('text') or n.get('content-desc') or '')
+               for n in root.iter('node')):
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+            continue
         for node in root.iter('node'):
             label = node.get('text') or node.get('content-desc') or ''
             is_chat = 'MobileEcho' in label or 'Mobile delivery' in label
             # Keep notification, contacts and storage permissions denied.
-            dismiss = re.fullmatch(r"Not now|Later|Don[’']t allow|Deny|Skip|Cancel", label, re.I)
+            dismiss = re.fullmatch(r"Not now|Later|Don[’']t allow|Deny|Skip|Cancel|Continue", label, re.I)
             if not (is_chat or dismiss):
                 continue
             x, y, right, bottom = map(int, re.findall(r'\d+', node.get('bounds')))
@@ -76,7 +82,12 @@ def check():
     time.sleep(2)
     locate('Mobile delivery', 'message received on device')
     screen('received')
-    tap('^Message$', 'message composer')
+    try:
+        composer = locate('^Message$', 'message composer', 9, capture=False)
+    except RuntimeError:
+        tap('^Start$', 'start conversation with the bot')
+        composer = locate('^Message$', 'message composer')
+    adb('shell', 'input', 'tap', *composer)
     response = 'MobileReply' + uuid.uuid4().hex[:8]
     adb('shell', 'input', 'text', response)
     tap('^Send$', 'send reply')
