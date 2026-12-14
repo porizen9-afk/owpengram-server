@@ -96,51 +96,32 @@ def wait_chat():
 
 
 def reply(text):
-    # Wait until the IME has resized the chat. The keyboard can also expose
-    # a "Send" action, so restrict the search to the app's own composer.
+    # Use the hardware-keyboard shortcut from ChatActivityEnterView. The
+    # first-run scheduling hint can intercept a touch over the send button.
     time.sleep(2)
     adb('shell', 'input', 'text', text)
-    for attempt in range(10):
-        time.sleep(2)
-        try:
-            adb('shell', 'uiautomator', 'dump', '/sdcard/ruigram.xml')
-            root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ruigram.xml'))
-        except (subprocess.CalledProcessError, ET.ParseError):
+    locate('^' + re.escape(text) + '$', 'typed draft')
+    screen('composed')
+    adb('shell', 'input', 'keycombination', '113', '66')  # Ctrl + Enter
+    time.sleep(3)
+    screen('after-shortcut')
+    adb('shell', 'uiautomator', 'dump', '/sdcard/ruigram.xml')
+    root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ruigram.xml'))
+    for node in root.iter('node'):
+        if (node.get('package') != 'com.ruigram.messenger' or
+                'EditText' not in node.get('class', '') or node.get('text', '').strip() != text):
             continue
-        editor = None
-        buttons = []
-        width = 0
-        for node in root.iter('node'):
-            if node.get('package') != 'com.ruigram.messenger':
-                continue
-            x, y, right, bottom = map(int, re.findall(r'\d+', node.get('bounds')))
-            width = max(width, right)
-            center = ((x + right) // 2, (y + bottom) // 2)
-            if text == node.get('text') and ('EditText' in node.get('class', '') or node.get('focused') == 'true'):
-                editor = center
-            if node.get('content-desc') == 'Send':
-                buttons.append(center)
-        if not editor:
-            continue
-        screen('composed')
-        # A first-use tooltip can absorb the first tap. Retry only while
-        # this exact unsent text remains in the editable field.
-        center = next((p for p in buttons if p[0] > width * 0.84 and abs(p[1] - editor[1]) < 50),
-                      (int(width * 0.93), editor[1]))
-        adb('shell', 'input', 'tap', *center)
+        # The IME did not forward the physical shortcut. Hide it, then use
+        # the send icon on the pinned Pixel 6 portrait layout.
+        print('Draft still present after keyboard shortcut', node.get('bounds'), flush=True)
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
         time.sleep(2)
-        if attempt >= 2:
-            return
-        try:
-            adb('shell', 'uiautomator', 'dump', '/sdcard/ruigram.xml')
-            root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ruigram.xml'))
-            if not any(n.get('text') == text and 'EditText' in n.get('class', '')
-                       for n in root.iter('node')):
-                return
-        except (subprocess.CalledProcessError, ET.ParseError):
-            return
-    screen('composer-failure')
-    raise RuntimeError('No matching editable draft')
+        screen('before-icon')
+        width, height = map(int, re.search(rb'(\d+)x(\d+)', adb('shell', 'wm', 'size')).groups())
+        adb('shell', 'input', 'tap', int(width * 0.93), int(height * 0.941))
+        time.sleep(2)
+        screen('after-icon')
+        break
 
 
 def check():
