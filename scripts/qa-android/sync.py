@@ -2,8 +2,8 @@
 import re
 import sys
 
-from chat import scalar
-from signup import adb, locate, screen, tap
+from chat import reply, scalar
+from signup import locate, screen, tap
 
 
 def sync(suffix):
@@ -12,8 +12,7 @@ def sync(suffix):
     locate('FromWeb' + suffix, 'message from Web', timeout=60)
     screen('web-delivery')
     tap('^Message$', 'message composer')
-    adb('shell', 'input', 'text', 'FromAndroid' + suffix)
-    tap('^Send$', 'send from Android')
+    reply('FromAndroid' + suffix)
     locate('FromAndroid' + suffix, 'message on Android')
     screen('sync')
     state = scalar("""

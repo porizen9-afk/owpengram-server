@@ -95,6 +95,54 @@ def wait_chat():
     raise RuntimeError('Bot conversation did not appear')
 
 
+def reply(text):
+    # Wait until the IME has resized the chat. The keyboard can also expose
+    # a "Send" action, so restrict the search to the app's own composer.
+    time.sleep(2)
+    adb('shell', 'input', 'text', text)
+    for attempt in range(10):
+        time.sleep(2)
+        try:
+            adb('shell', 'uiautomator', 'dump', '/sdcard/ruigram.xml')
+            root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ruigram.xml'))
+        except (subprocess.CalledProcessError, ET.ParseError):
+            continue
+        editor = None
+        buttons = []
+        width = 0
+        for node in root.iter('node'):
+            if node.get('package') != 'com.ruigram.messenger':
+                continue
+            x, y, right, bottom = map(int, re.findall(r'\d+', node.get('bounds')))
+            width = max(width, right)
+            center = ((x + right) // 2, (y + bottom) // 2)
+            if text == node.get('text') and ('EditText' in node.get('class', '') or node.get('focused') == 'true'):
+                editor = center
+            if node.get('content-desc') == 'Send':
+                buttons.append(center)
+        if not editor:
+            continue
+        screen('composed')
+        # A first-use tooltip can absorb the first tap. Retry only while
+        # this exact unsent text remains in the editable field.
+        center = next((p for p in buttons if p[0] > width * 0.84 and abs(p[1] - editor[1]) < 50),
+                      (int(width * 0.93), editor[1]))
+        adb('shell', 'input', 'tap', *center)
+        time.sleep(2)
+        if attempt >= 2:
+            return
+        try:
+            adb('shell', 'uiautomator', 'dump', '/sdcard/ruigram.xml')
+            root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ruigram.xml'))
+            if not any(n.get('text') == text and 'EditText' in n.get('class', '')
+                       for n in root.iter('node')):
+                return
+        except (subprocess.CalledProcessError, ET.ParseError):
+            return
+    screen('composer-failure')
+    raise RuntimeError('No matching editable draft')
+
+
 def check():
     owner, bot = create_echo()
     bot.send_message(owner, 'Mobile delivery')
@@ -116,8 +164,7 @@ def check():
             composer = locate('^Message$', 'message composer')
     adb('shell', 'input', 'tap', *composer)
     response = 'MobileReply' + uuid.uuid4().hex[:8]
-    adb('shell', 'input', 'text', response)
-    tap('^Send$', 'send reply')
+    reply(response)
     end = time.monotonic() + 35
     while time.monotonic() < end:
         for update in bot.call('getUpdates', timeout=2):
