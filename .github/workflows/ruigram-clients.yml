@@ -120,9 +120,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          repository: ${{ needs.apk.result == 'success' && github.repository || 'porizen9-afk/owpengram-server' }}
-          run-id: ${{ needs.apk.result == 'success' && github.run_id || '49125957068' }}
-          name: RuiGram-Android-test-${{ needs.apk.result == 'success' && github.run_number || '6' }}
+          repository: ${{ needs.apk.result == 'success' && github.repository || 'porizen9-afk/owpengram-desktop-client' }}
+          run-id: ${{ needs.apk.result == 'success' && github.run_id || '49240229281' }}
+          name: RuiGram-Android-test-${{ needs.apk.result == 'success' && github.run_number || '1' }}
           path: apk
       - name: Verify the exact APK, Android manifest and certificate
         shell: bash
@@ -131,7 +131,6 @@ jobs:
           mkdir results
           (cd apk && sha256sum -c SHA256SUMS)
           expected='ca8c05d047d290351d9e24dffd26dcd1e72d89d3'
-          if [[ "${{ needs.apk.result }}" == "skipped" ]]; then expected='92e52363a321e6738c1caaa88eeec2ffa772e14c'; fi
           grep -Fxq "$expected" apk/source-commit.txt
           tools="$ANDROID_HOME/build-tools/36.0.0"
           if ! test -x "$tools/apksigner"; then
@@ -142,20 +141,18 @@ jobs:
           grep "^package: name='com.ruigram.messenger'" "$RUNNER_TEMP/package.txt"
           grep "^native-code:" "$RUNNER_TEMP/package.txt"
           cp apk/SHA256SUMS apk/source-commit.txt results/
-          if [[ "${{ needs.apk.result }}" == "success" ]]; then
-            # Verify that the compiled Android 12+ splash references the RuiGram drawable.
-            "$tools/aapt" dump resources apk/RuiGram-Android.apk > "$RUNNER_TEMP/resources.txt"
-            logo="$(awk '/spec resource .*:drawable\/ruigram_logo:/ {sub(/:$/, "", $3); print $3; exit}' "$RUNNER_TEMP/resources.txt")"
-            [[ "$logo" =~ ^0x[0-9a-fA-F]+$ ]]
-            "$tools/aapt" dump xmltree apk/RuiGram-Android.apk res/drawable/splash_owpengram.xml > results/splash-resource.txt
-            grep -iF "@$logo" results/splash-resource.txt
-          fi
+          # Verify that the compiled Android 12+ splash references the RuiGram drawable.
+          "$tools/aapt" dump resources apk/RuiGram-Android.apk > "$RUNNER_TEMP/resources.txt"
+          logo="$(awk '/spec resource .*:drawable\/ruigram_logo:/ {sub(/:$/, "", $3); print $3; exit}' "$RUNNER_TEMP/resources.txt")"
+          [[ "$logo" =~ ^0x[0-9a-fA-F]+$ ]]
+          "$tools/aapt" dump xmltree apk/RuiGram-Android.apk res/drawable/splash_owpengram.xml > results/splash-resource.txt
+          grep -iF "@$logo" results/splash-resource.txt
       - name: Fetch the matching tested Linux server
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
           repository: ${{ inputs.integrated && github.repository || 'porizen9-afk/owpengram-desktop-client' }}
-          run-id: ${{ inputs.integrated && github.run_id || '49240229281' }}
+          run-id: ${{ inputs.integrated && github.run_id || '49245638566' }}
           name: RuiGram-VPS-linux-amd64
           path: server
       - name: Start fresh RuiGram for the Android client
@@ -246,16 +243,21 @@ jobs:
             adb shell dumpsys activity activities > "$RUNNER_TEMP/activity.txt"
             grep -Ei 'topResumedActivity|mResumedActivity|ResumedActivity' "$RUNNER_TEMP/activity.txt" | grep -F "$app/" > results/foreground.txt
           }
+          # Android may publish ResumedActivity before its process can be
+          # queried by package name. Capture the system splash immediately.
+          sleep 1
+          adb exec-out screencap -p > results/splash.png
+          pid=''
           for n in {1..45}; do
-            if foreground && adb shell pidof "$app" >/dev/null; then break; fi
+            current="$(adb shell pidof "$app" | tr -d '\r' || true)"
+            if [[ "$current" =~ ^[0-9]+$ ]] && foreground; then
+              pid="$current"
+              break
+            fi
             sleep 2
           done
-          foreground
-          pid="$(adb shell pidof "$app" | tr -d '\r')"
           test -n "$pid"
-          sleep 2
-          adb exec-out screencap -p > results/splash.png
-          sleep 13
+          sleep 15
           test "$(adb shell pidof "$app" | tr -d '\r')" = "$pid"
           foreground
           adb exec-out screencap -p > results/launch.png

@@ -25,6 +25,17 @@ def locate(pattern, label, timeout=30, capture=True):
             root = ET.fromstring(adb('exec-out', 'cat', '/sdcard/ruigram.xml'))
         except (subprocess.CalledProcessError, ET.ParseError):
             continue
+        # A cold, resource-constrained CI device may show a system launcher
+        # dialog over the app. Never dismiss a failure of RuiGram itself.
+        if any(re.search(r"^Pixel Launcher isn[’']t responding", n.get('text', ''))
+               for n in root.iter('node')):
+            for item in root.iter('node'):
+                if item.get('text') == 'Close app':
+                    x, y, right, bottom = map(int, re.findall(r'\d+', item.get('bounds')))
+                    adb('shell', 'input', 'tap', (x + right) // 2, (y + bottom) // 2)
+                    print('Dismissed Android launcher dialog', flush=True)
+                    break
+            continue
         for item in root.iter('node'):
             values = [item.get(k, '') for k in ('text', 'content-desc', 'hint')]
             if not any(re.search(pattern, value, re.I) for value in values):
