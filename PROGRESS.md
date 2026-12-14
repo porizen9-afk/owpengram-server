@@ -8,7 +8,7 @@
 
 | Компонент | Сборка и результаты |
 |---|---|
-| Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732116696) · [проверка подписи и манифеста](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732431615). com.ruigram.messenger 13.2.1, подписи v1 и v2. Временный ключ отличается от подписи предыдущей сборки. [Заставка](docs/screenshots/android-15-splash.png) · [Приветствие](docs/screenshots/android-15-welcome.png) · [Переписка](docs/screenshots/android-15-sync.png) |
+| Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732116696) · [проверка подписи и манифеста](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732431615). com.ruigram.messenger 13.2.1, подписи v1 и v2. Временный ключ отличается от подписи предыдущей сборки. [Заставка](docs/screenshots/android-15-splash.png) · [Приветствие](docs/screenshots/android-15-welcome.png) · [Переписка](docs/screenshots/android-15-sync.png) · [Файл и фото](docs/screenshots/android-15-media.png) · [Полный отчёт](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49314365992/artifacts/16768775507) |
 | Windows x64 | [Установщик, переносная версия и EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49239641158/artifacts/16736427574) · [нативный бинарный файл с лицензиями](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49239641158/artifacts/16736133734). [Проверены установка, запуск и удаление RC22](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49309678417). Старая картинка на экране приветствия. |
 | Windows Web Desktop | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. |
 | Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765201020) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765840322). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
@@ -210,6 +210,11 @@ RuiGram Auth выдаёт внутренний номер в личном чат
 
 - [Проверка 49309534617](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49309534617/artifacts/16763382377) с сервером 5762f595 и существующим APK завершена успешно. Подтверждены регистрация, бонус, диалог с ботом и обмен через два клиента.
 - [Сервер и Web с обновлёнными SDK a0656c88](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682) прошли все этапы. Ссылки и контрольные суммы обновлены. В [49312545569](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49312545569) добавлен холодный старт Android с сообщением за время отсутствия и получением вложений.
+
+## 14 декабря · Перезапуск Android и фото
+
+- В 49312545569 adb не успел получить дерево экрана за 25 секунд. В 655e8281 добавлены повтор чтения и дополнительные контрольные кадры. [Повторная проверка 49314365992](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49314365992/job/151740203688) завершилась успешно на той же сборке ca8c05d0 и поставке a0656c88.
+- Приложение было полностью остановлено на чистом эмуляторе API 35. Бот отправил новое сообщение. После перезапуска Android открыл чат без повторного входа и получил пропущенное сообщение. Сверены идентификаторы обеих сессий до и после. Python SDK из поставки отправил README.md и фото. Проверены подписи вложений и вручную просмотрены снимки, на телефоне видны файл и содержимое изображения. Это не проверка системных push-уведомлений.
 
 ## Как продолжать работу
 
