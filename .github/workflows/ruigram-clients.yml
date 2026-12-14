@@ -152,7 +152,7 @@ jobs:
         with:
           github-token: ${{ github.token }}
           repository: ${{ inputs.integrated && github.repository || 'porizen9-afk/owpengram-desktop-client' }}
-          run-id: ${{ inputs.integrated && github.run_id || '49247664413' }}
+          run-id: ${{ inputs.integrated && github.run_id || '49310719682' }}
           name: RuiGram-VPS-linux-amd64
           path: server
       - name: Start fresh RuiGram for the Android client
@@ -271,6 +271,7 @@ jobs:
           sparse-checkout: |
             scripts/qa-android
             scripts/qa-web
+            internal/branding
           persist-credentials: false
       - name: Register over MTProto and verify the account, session and Stars
         timeout-minutes: 7
@@ -318,6 +319,11 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome)"
           test -x "$CHROME_BIN"
           node qa/scripts/qa-web/android-sync.cjs
+      - name: Verify the Android session, missed messages and media on cold start
+        timeout-minutes: 6
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 qa/scripts/qa-android/resume.py
       - name: Stop local RuiGram
         if: always()
         run: |
