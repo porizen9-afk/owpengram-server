@@ -4,17 +4,17 @@
 
 ## Текущее состояние
 
-Закрытая тестовая версия. Код сервера и админки в b8d21ae0, Android в 92e52363, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
+Закрытая тестовая версия. Код сервера и админки в b8d21ae0, Android в ca8c05d0, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
 
 | Компонент | Сборка и результаты |
 |---|---|
-| Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-server/actions/runs/49125957068/artifacts/16683500061) · [регистрация на Android 15](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240350736/artifacts/16728589042). Проверены подпись, установка, запуск, выбор сервера и подсказка про виртуальный номер. На системной заставке этой версии остался прежний знак. Временный ключ. |
+| Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732116696) · [проверка подписи и манифеста](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732431615). com.ruigram.messenger 13.2.1, подписи v1 и v2. Временный ключ отличается от подписи предыдущей сборки. |
 | Windows x64 | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. [Нативный Qt](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49239641158) собирается отдельно. |
 | Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49245638566/artifacts/16731798069) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49245638566/artifacts/16731975913). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
 | Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49245638566/artifacts/16730479145). Версия на сервере проверена с двумя сеансами Chromium. |
 | Проверки | [Серверное задание в GitHub Actions](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49245638566/job/151502721984) успешно завершено. Локально 85 пакетов Go с тестами, отдельно 497 тестов PostgreSQL. |
 
-Для скачивания артефактов обычно требуется вход в GitHub. По метаданным текущий срок хранения заканчивается 13–14 марта 2027 г. Убедитесь в совпадении контрольных сумм. SHA-256 файла RuiGram-Android.apk внутри архива — `bd127f4f4fba77ad4c03f44ab01ad0da734851dc8f20dbb02b445e4b7d95b4b4`.
+Для скачивания артефактов обычно требуется вход в GitHub. По метаданным текущий срок хранения заканчивается 13–14 марта 2027 г. Убедитесь в совпадении контрольных сумм. SHA-256 файла RuiGram-Android.apk внутри архива — `9e1513a44a2bb4c158b9df93af8c9bd6a84a567ea45c54122de1aafc53aa8a92`.
 
 [Установка](docs/ruigram-deploy.ru.md) · [Bot API](sdk/README.md) · [Следующие шаги](#как-продолжать-работу)
 
@@ -24,7 +24,7 @@
 Проверяйте этот список до распаковки. Для файлов внутри ZIP действуют отдельные контрольные суммы из соответствующей сборки.
 
 ```text
-3f3e73db3450c0747c93063648761a015601bdc78da458997f3ab33b2972edc3  RuiGram-Android-test-6.zip
+37c247c69c91f6c7412d44451230125d194f8112610336ac5ae94eb688abeae8  RuiGram-Android-test-1.zip
 b780636597b5548b987015bd10a88f119c7a07c8a9e4779b16dda76bf67f9e77  RuiGram-WebDesktop-Windows-x64.zip
 e5eb6ba1e4faf26d9b1b9afe2ee19a5353ec2224b8999971d26696d3125754c8  RuiGram-Web.zip
 c80b38906d63a126e8c0de4a06456ee10c8267197b342f04dcaa5ed2d8a8d1a7  RuiGram-server-linux.zip
@@ -169,6 +169,11 @@ RuiGram Auth выдаёт внутренний номер в личном чат
 - Два теста обслуживания прошли. На изолированной PostgreSQL локально выполнен scripts/check-vps-backup.sh. При активной базе получен ожидаемый отказ, после её остановки успешно восстановлены тестовая таблица, назначение номера SQLite, закрытый .env и бинарный файл. В новой версии задания CI проверка использует PostgreSQL из поставки. Копии и секреты не публикуются.
 
 - В [CI 49245638566](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49245638566) подтверждены запуск поставки b8d21ae0, два входа через подписанный webhook RuiGram Auth, отзыв сессии, выдача подарков и восстановление PostgreSQL 17.5 с реестром SQLite. В ходе следующей проверки выявлена проблема обмена обычного подарка при нулевом начислении.
+
+## 14 декабря · Сборка Android ca8c05d0
+
+- Собран новый APK на базе Android 36. В [общем CI](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/job/151484681328) архив носит номер 1, поскольку это первый запуск нового процесса. Вариант afatDebug, версия 13.2.1 (72919). Успешны проверка сертификата и проверка ссылки на ruigram_logo в скомпилированном XML системного экрана. Отчёт и APK в таблице. Проверка обмена сообщениями с ботом идёт отдельно.
+- На старом APK автоматизация нашла MobileEcho только после поиска надписи на отрисованной строке чата. Эмулятор оставил ответ в редакторе. В 116fdc12 добавлена проверка с обычным сочетанием Ctrl+Enter.
 
 ## Как продолжать работу
 
