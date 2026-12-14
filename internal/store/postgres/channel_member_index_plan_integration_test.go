@@ -155,6 +155,27 @@ LIMIT $2
 	requirePlanContains(t, adminedPlan, "user_channel_member_index_admined_public_idx")
 	requirePlanNotContains(t, adminedPlan, "channel_members_p")
 
+	// A member of only one group can use common_idx just as cheaply as
+	// discussion_idx. Give the planner real selectivity: one pinnable group
+	// among many ordinary memberships. Keep the extra rows inside this test.
+	if _, err := tx.Exec(ctx, "SAVEPOINT discussion_fixture"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `
+WITH extra AS (
+    INSERT INTO channels(id, access_hash, creator_user_id, title, megagroup, date)
+    SELECT last_id+n, n, $1, 'discussion fixture', true, 1700000854
+    FROM (SELECT max(id) AS last_id FROM channels) latest
+    CROSS JOIN generate_series(1, 512) n
+    RETURNING id
+)
+INSERT INTO user_channel_member_index(user_id, channel_id, status, megagroup)
+SELECT $2, id, 'active', true FROM extra`, owner.ID, member.ID); err != nil {
+		t.Fatalf("seed discussion index fixture: %v", err)
+	}
+	if _, err := tx.Exec(ctx, "ANALYZE user_channel_member_index"); err != nil {
+		t.Fatal(err)
+	}
 	discussionPlan := explainText(t, ctx, tx, `
 SELECT channel_id
 FROM user_channel_member_index
@@ -170,6 +191,12 @@ LIMIT $2
 `, member.ID, domain.MaxDiscussionGroupsLimit)
 	requirePlanContains(t, discussionPlan, "user_channel_member_index_discussion_idx")
 	requirePlanNotContains(t, discussionPlan, "channel_members_p")
+	if _, err := tx.Exec(ctx, "ROLLBACK TO SAVEPOINT discussion_fixture"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, "ANALYZE user_channel_member_index"); err != nil {
+		t.Fatal(err)
+	}
 
 	dialogCandidatePlan := explainText(t, ctx, tx, `
 SELECT channel_id
