@@ -224,17 +224,37 @@ func (h *handler) load(name string) *entry {
 	return s.entry
 }
 
+// Keep the immutable upstream payment module intact for older clients. The
+// import map loads a cache-revalidated copy with the two current UI states
+// for non-convertible gifts. Verify these selectors on every Web update.
+const giftModule = "payment-C5eE2wb3.js"
+const giftAlias = "ruigram-gifts.js"
+
+var giftCopy = strings.NewReplacer(
+	"e.gift.raw.convert_stars!==void 0&&!e.gift.isUpgraded", "e.gift.raw.convert_stars>0&&!e.gift.isUpgraded",
+	"r=f?.convert_stars&&_&&!v", "r=f?.convert_stars>0&&_&&!v",
+	"_&&!v&&P(Y.Subtitle,{get children(){return[V(()=>a(`StarGiftReceivedSubtitle`",
+	"_&&!v&&f?.convert_stars>0&&P(Y.Subtitle,{get children(){return[V(()=>a(`StarGiftReceivedSubtitle`",
+)
+
 func (h *handler) read(name string) *entry {
 	if !fs.ValidPath(name) {
 		return nil
 	}
-	info, err := fs.Stat(h.root, name)
+	source := name
+	if name == giftAlias {
+		source = giftModule
+	}
+	info, err := fs.Stat(h.root, source)
 	if err != nil || info.IsDir() {
 		return nil
 	}
-	body, err := fs.ReadFile(h.root, name)
+	body, err := fs.ReadFile(h.root, source)
 	if err != nil {
 		return nil
+	}
+	if name == giftAlias {
+		body = []byte(giftCopy.Replace(string(body)))
 	}
 	if name == indexFile && len(h.display) > 0 {
 		body = bytes.Replace(body, []byte("/* SERVER_IDENTITY */ null"), h.display, 1)

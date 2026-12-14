@@ -93,34 +93,33 @@ func (s *StarGiftLifecycleStore) ConvertStarGift(ctx context.Context, req domain
 
 		from := domain.Peer{Type: domain.PeerTypeUser, ID: saved.FromUserID}
 		amount := saved.ConvertStars
+		// A zero conversion value denotes a display-only gift. A stale
+		// client must not remove it from the profile without a credit.
+		if amount <= 0 {
+			return domain.ErrStarGiftUnavailable
+		}
 		var balanceAfter int64
 		switch saved.Owner.Type {
 		case domain.PeerTypeUser:
-			if amount > 0 {
-				if err := s.creditLifecycleAmount(ctx, tx, saved.Owner.ID,
-					domain.StarGiftAmount{Currency: domain.StarGiftCurrencyStars, Amount: amount},
-					domain.StarsReasonGift, from, req.Date, "Star gift conversion"); err != nil {
-					return err
-				}
+			if err := s.creditLifecycleAmount(ctx, tx, saved.Owner.ID,
+				domain.StarGiftAmount{Currency: domain.StarGiftCurrencyStars, Amount: amount},
+				domain.StarsReasonGift, from, req.Date, "Star gift conversion"); err != nil {
+				return err
 			}
 			if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT balance FROM stars_balances WHERE user_id=$1),0)`, saved.Owner.ID).Scan(&balanceAfter); err != nil {
 				return err
 			}
 		case domain.PeerTypeChannel:
-			if amount > 0 {
-				if err := tx.QueryRow(ctx, `INSERT INTO channel_stars_balances(channel_id,balance) VALUES($1,$2)
+			if err := tx.QueryRow(ctx, `INSERT INTO channel_stars_balances(channel_id,balance) VALUES($1,$2)
 					ON CONFLICT(channel_id) DO UPDATE SET balance=channel_stars_balances.balance+EXCLUDED.balance,updated_at=now()
 					RETURNING balance`, saved.Owner.ID, amount).Scan(&balanceAfter); err != nil {
-					return fmt.Errorf("credit channel star gift conversion: %w", err)
-				}
-				if _, err := tx.Exec(ctx, `INSERT INTO channel_stars_transactions
+				return fmt.Errorf("credit channel star gift conversion: %w", err)
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO channel_stars_transactions
 					(channel_id,actor_user_id,amount,reason,peer_type,peer_id,gift_id,date)
 					VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, saved.Owner.ID, req.ActorUserID, amount,
-					string(domain.StarsReasonGift), string(from.Type), from.ID, saved.GiftID, req.Date); err != nil {
-					return fmt.Errorf("record channel star gift conversion: %w", err)
-				}
-			} else if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT balance FROM channel_stars_balances WHERE channel_id=$1),0)`, saved.Owner.ID).Scan(&balanceAfter); err != nil {
-				return err
+				string(domain.StarsReasonGift), string(from.Type), from.ID, saved.GiftID, req.Date); err != nil {
+				return fmt.Errorf("record channel star gift conversion: %w", err)
 			}
 		}
 

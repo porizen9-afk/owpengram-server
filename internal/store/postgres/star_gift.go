@@ -943,6 +943,9 @@ WHERE `+where+` FOR UPDATE`, args...)
 		if g.UniqueGiftID != 0 {
 			return domain.ErrStarGiftAlreadyUpgraded
 		}
+		if g.ConvertStars <= 0 {
+			return domain.ErrStarGiftUnavailable
+		}
 		if _, err := tx.Exec(ctx, `UPDATE peer_star_gifts SET converted = true, lifecycle_status='converted', unsaved = true, pinned_order = 0 WHERE id = $1`, g.ID); err != nil {
 			return fmt.Errorf("mark star gift converted: %w", err)
 		}

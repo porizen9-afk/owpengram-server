@@ -1278,7 +1278,8 @@ func (r *Router) onPaymentsConvertStarGift(ctx context.Context, ref tg.InputSave
 		}
 		updated, convertErr := converter.Convert(ctx, dref)
 		if convertErr != nil {
-			if errors.Is(convertErr, domain.ErrStarGiftNotFound) || errors.Is(convertErr, domain.ErrStarGiftAlreadyConverted) {
+			if errors.Is(convertErr, domain.ErrStarGiftNotFound) || errors.Is(convertErr, domain.ErrStarGiftAlreadyConverted) ||
+				errors.Is(convertErr, domain.ErrStarGiftUnavailable) {
 				return false, starGiftInvalidErr()
 			}
 			return false, internalErr()

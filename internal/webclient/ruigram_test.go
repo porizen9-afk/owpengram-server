@@ -85,3 +85,32 @@ func TestFirstLoadPublicIdentity(t *testing.T) {
 		t.Fatal("index cache does not reflect server identity")
 	}
 }
+
+func TestRuiGramWebGiftConversionEligibility(t *testing.T) {
+	h := Handler()
+	home := get(t, h, http.MethodGet, "/", nil)
+	link := fmt.Sprintf(`"./%s":"./%s"`, giftModule, giftAlias)
+	if !bytes.Contains(home.Body.Bytes(), []byte(link)) {
+		t.Fatal("missing Web gift module mapping")
+	}
+	upstream := get(t, h, http.MethodGet, "/"+giftModule, nil)
+	current := get(t, h, http.MethodGet, "/"+giftAlias, nil)
+	if current.Code != http.StatusOK || current.Header().Get("Cache-Control") != "no-cache" ||
+		current.Header().Get("ETag") == upstream.Header().Get("ETag") {
+		t.Fatal("expected a separately cached gift module")
+	}
+	for _, part := range []string{
+		"e.gift.raw.convert_stars>0&&!e.gift.isUpgraded",
+		"r=f?.convert_stars>0&&_&&!v",
+		"_&&!v&&f?.convert_stars>0&&P(Y.Subtitle",
+	} {
+		if bytes.Count(current.Body.Bytes(), []byte(part)) != 1 {
+			t.Errorf("gift module changed, review conversion eligibility at %s", part)
+		}
+	}
+	for _, part := range []string{"StarGiftConvertButton", "StarGiftDefaultMessageConvertable", "StarGiftReceivedSubtitle"} {
+		if !bytes.Contains(current.Body.Bytes(), []byte(part)) {
+			t.Errorf("missing UI for convertible gifts: %s", part)
+		}
+	}
+}

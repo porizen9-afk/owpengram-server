@@ -603,6 +603,9 @@ func (s *StarGiftStore) MarkConverted(_ context.Context, ref domain.SavedStarGif
 			if s.gifts[i].Converted {
 				return domain.SavedStarGift{}, domain.ErrStarGiftAlreadyConverted
 			}
+			if s.gifts[i].ConvertStars <= 0 {
+				return domain.SavedStarGift{}, domain.ErrStarGiftUnavailable
+			}
 			s.gifts[i].Converted = true
 			s.gifts[i].LifecycleStatus = domain.StarGiftLifecycleConverted
 			s.gifts[i].Unsaved = true

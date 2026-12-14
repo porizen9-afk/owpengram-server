@@ -75,6 +75,17 @@ func TestAdminStandardGiftChannel(t *testing.T) {
 	if err != nil || len(page.Gifts) != 1 || page.Gifts[0].SavedID <= 0 || page.Gifts[0].Message != grant.Message || page.Gifts[0].ConvertStars != 0 {
 		t.Fatalf("standard channel gift: count=%d, err=%v", len(page.Gifts), err)
 	}
+	ref := domain.SavedStarGiftRef{Owner: grant.Recipient, SavedID: page.Gifts[0].SavedID}
+	if _, err := store.ConvertStarGift(ctx, domain.StarGiftConvertRequest{ActorUserID: owner.ID, Ref: ref, Date: now}); !errors.Is(err, domain.ErrStarGiftUnavailable) {
+		t.Fatalf("zero-value conversion: %v", err)
+	}
+	if _, err := gifts.MarkConverted(ctx, ref); !errors.Is(err, domain.ErrStarGiftUnavailable) {
+		t.Fatalf("direct conversion: %v", err)
+	}
+	after, err := gifts.ListByOwner(ctx, grant.Recipient, false, "", 5)
+	if err != nil || len(after.Gifts) != 1 || after.Gifts[0].Converted || after.Gifts[0].SavedID != ref.SavedID || after.Gifts[0].Unsaved != page.Gifts[0].Unsaved {
+		t.Fatalf("gift changed during rejected conversion: %+v, %v", after, err)
+	}
 	wrong = grant
 	wrong.Message = "different delivery"
 	if err := store.GrantStandardStarGift(ctx, wrong); !errors.Is(err, domain.ErrStarGiftInvalid) {

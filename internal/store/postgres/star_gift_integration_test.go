@@ -45,7 +45,13 @@ func TestStarGiftStorePostgres(t *testing.T) {
 		t.Fatalf("create catalog gift: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, "DELETE FROM peer_star_gifts WHERE owner_peer_id IN ($1, $2)", owner.ID, int64(987654321))
+		if _, err := pool.Exec(ctx, `DELETE FROM star_gift_conversions WHERE saved_gift_id IN
+			(SELECT id FROM peer_star_gifts WHERE gift_id=$1)`, entry.Gift.ID); err != nil {
+			t.Errorf("clean conversion receipt: %v", err)
+		}
+		if _, err := pool.Exec(ctx, "DELETE FROM peer_star_gifts WHERE gift_id=$1", entry.Gift.ID); err != nil {
+			t.Errorf("clean saved gifts: %v", err)
+		}
 		tx, _ := pool.Begin(ctx)
 		if tx != nil {
 			_, _ = tx.Exec(ctx, "DELETE FROM star_gift_catalog WHERE gift_id=$1", entry.Gift.ID)
@@ -205,7 +211,7 @@ func TestStarGiftStorePostgres(t *testing.T) {
 	}
 
 	// 频道礼物用 saved_id 定位，和用户 msg_id 身份键隔离。
-	channelPeer := domain.Peer{Type: domain.PeerTypeChannel, ID: 987654321}
+	channelPeer := domain.Peer{Type: domain.PeerTypeChannel, ID: docID}
 	if _, err := st.Create(ctx, domain.SavedStarGift{
 		Owner: ownerPeer, FromUserID: from.ID, GiftID: entry.Gift.ID, RevisionID: entry.Gift.RevisionID, MsgID: 700,
 		Date: 1700000100, ConvertStars: 50,
@@ -248,5 +254,32 @@ func TestStarGiftStorePostgres(t *testing.T) {
 	supportOnly, found, err := st.CatalogRevision(ctx, supportOnlyRev.Gift.RevisionID)
 	if err != nil || !found || !supportOnly.SupportOnly {
 		t.Fatalf("support-only revision = %+v found %v err %v", supportOnly, found, err)
+	}
+
+	// Use the original saved value even after a catalog price change. Only
+	// the owner may convert a gift and concurrent clients get one credit.
+	lifecycle := NewStarGiftLifecycleStore(pool, NewMessageStore(pool), 0)
+	req := domain.StarGiftConvertRequest{ActorUserID: from.ID, Date: int(time.Now().Unix()),
+		Ref: domain.SavedStarGiftRef{Owner: ownerPeer, MsgID: 700}}
+	if _, err := lifecycle.ConvertStarGift(ctx, req); !errors.Is(err, domain.ErrStarGiftOwnerInvalid) {
+		t.Fatalf("unexpected result for another account: %v", err)
+	}
+	req.ActorUserID = owner.ID
+	done := make(chan error, 2)
+	for range 2 {
+		go func() {
+			_, err := lifecycle.ConvertStarGift(ctx, req)
+			done <- err
+		}()
+	}
+	first, second := <-done, <-done
+	if first != nil {
+		first, second = second, first
+	}
+	if first != nil || !errors.Is(second, domain.ErrStarGiftAlreadyConverted) {
+		t.Fatalf("expected one successful conversion, got %v and %v", first, second)
+	}
+	if balance, err := NewStarsStore(pool).GetBalance(ctx, owner.ID); err != nil || balance.Balance != 50 {
+		t.Fatalf("expected a single 50 Stars credit, got %+v, %v", balance, err)
 	}
 }

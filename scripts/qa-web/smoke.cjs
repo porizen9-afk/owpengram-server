@@ -192,6 +192,22 @@ async function run() {
     console.log('Two devices, one grant, document, callback, polling and sync OK');
     step = 'authorized gift pack import and collectible grant';
     await require('./gifts.cjs')(db, owner, adminKey);
+    step = 'gift cards and profile controls on second device';
+    await second.getByText('RuiGram', { exact: true }).first().click();
+    for (const label of ['Original Green', 'Toxic Green', 'Bolt', 'You can add this gift to your profile.']) {
+      await second.getByText(label, { exact: false }).last().waitFor();
+    }
+    await second.getByText(/^View$/i).last().click();
+    await second.getByText('A test delivery from RuiGram', { exact: true }).last().waitFor();
+    assert.doesNotMatch(await second.locator('body').innerText(), /convert it to 0 Stars/i);
+    await second.getByText(/^Hide/i).last().click({ timeout: 10000 });
+    await until('profile visibility persisted', async () => {
+      const { rows } = await db.query(
+        "SELECT unsaved,converted FROM peer_star_gifts WHERE owner_peer_type='user' AND owner_peer_id=$1 AND unique_gift_id IS NULL",
+        [owner]);
+      return rows.length === 1 && rows[0].unsaved && !rows[0].converted;
+    }, 12000);
+    console.log('Collectible details, ordinary gift card and profile visibility verified in Web');
     step = 'selective session revocation';
     await require('./sessions.cjs')(db, owner, adminKey, first, second, bot);
   } finally {
