@@ -4,17 +4,51 @@ import json
 import tempfile
 import time
 import unittest
+from urllib.error import HTTPError
 from pathlib import Path
 from unittest.mock import Mock, patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from email.message import Message
 from io import BytesIO
 
-from ruigram_auth_bot import (PREFIX, Registry, parse_delivery, verify_signature,
+from ruigram_auth_bot import (Bot, PREFIX, Registry, parse_delivery, verify_signature,
                               BoundedHTTPServer, HTTP_SOCKET_TIMEOUT, handler_class)
 
 
 class AuthTests(unittest.TestCase):
+    @staticmethod
+    def command(uid, chat, kind="private"):
+        return {"update_id": uid, "message": {"chat": {"type": kind, "id": chat},
+                "from": {"id": chat}, "text": "/number"}}
+
+    def test_blocked_recipient_does_not_stop_other_chats(self):
+        for status in (400, 403):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as d:
+                db = Registry(Path(d) / "auth.sqlite")
+                bot = Bot("0:test")
+                bot.send = Mock(side_effect=[HTTPError("test", status, "", {}, None), None])
+                bot.process_updates(db, [self.command(11, 1), self.command(12, 2, "group"),
+                                         self.command(13, 3)])
+                self.assertEqual(db.offset(), 14)
+                self.assertEqual([x.args[0] for x in bot.send.call_args_list], [1, 3])
+                self.assertIn(db.allocate(3), bot.send.call_args.args[1])
+                with db.db() as conn:
+                    self.assertIsNone(conn.execute("SELECT phone FROM accounts WHERE chat_id=2").fetchone())
+
+    def test_retry_uses_the_same_number_after_transient_send_failure(self):
+        for status in (401, 429, 503):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as d:
+                db = Registry(Path(d) / "auth.sqlite")
+                db.set_offset(50)
+                bot = Bot("0:test")
+                bot.send = Mock(side_effect=[HTTPError("test", status, "", {}, None), None])
+                with self.assertRaises(HTTPError):
+                    bot.process_updates(db, [self.command(50, 1)])
+                self.assertEqual(db.offset(), 50)
+                bot.process_updates(db, [self.command(50, 1)])
+                self.assertEqual(db.offset(), 51)
+                self.assertEqual(*bot.send.call_args_list)
+
     def test_internal_number_is_stable_and_unique(self):
         with tempfile.TemporaryDirectory() as d:
             db = Registry(Path(d)/"auth.sqlite")

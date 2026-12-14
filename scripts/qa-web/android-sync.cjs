@@ -15,7 +15,7 @@ async function sync() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN,
     headless: true, args: ['--disable-dev-shm-usage'] });
   try {
-    const page = await device(browser, code);
+    const page = await device(browser, () => code);
     stage = 'Android history';
     await page.getByText('MobileEcho', { exact: true }).first().click();
     await page.getByText(/MobileReply[0-9a-f]{8}/).last().waitFor();

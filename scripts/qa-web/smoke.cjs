@@ -3,7 +3,7 @@
 const device = require('./device.cjs');
 const { chromium } = require('playwright-core');
 const { Client } = require('pg');
-const { randomBytes, randomInt, randomUUID } = require('node:crypto');
+const { randomBytes, randomUUID } = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
 const base = 'http://127.0.0.1:2398';
 const admin = 'http://127.0.0.1:2526/v1/bots/create';
-const code = String(randomInt(100000, 1000000));
+const { createInterface } = require('node:readline');
 const secret = () => randomBytes(32).toString('hex');
 const adminKey = secret();
 const phone = '15550004243';
@@ -47,7 +47,7 @@ async function run() {
   const control = new Client({ connectionString: dsn.href });
   await control.connect();
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'ruigram-web-'));
-  let browser, backend, db, created = false;
+  let browser, backend, auth, db, created = false;
   try {
     await control.query('CREATE DATABASE ' + dbName);
     created = true;
@@ -59,13 +59,39 @@ async function run() {
       await fs.symlink(path.join(root, 'data', dir), path.join(temp, 'data', dir));
     }
     await fs.copyFile(path.join(root, '.env.example'), path.join(temp, '.env'));
+    step = 'RuiGram Auth initialization';
+    const shared = secret();
+    auth = spawn('python3', ['-B', path.join(__dirname, 'auth_fixture.py')], {
+      cwd: temp, env: { PATH: process.env.PATH, TELESRV_OTP_WEBHOOK_SECRET: shared },
+      stdio: ['ignore', 'ignore', 'ignore', 'pipe']
+    });
+    await once(auth, 'spawn');
+    const mailbox = createInterface({ input: auth.stdio[3] })[Symbol.asyncIterator]();
+    async function readDelivery() {
+      let timer;
+      try {
+        const deadline = new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('delivery timed out')), 15000);
+        });
+        const { value, done } = await Promise.race([mailbox.next(), deadline]);
+        if (done) throw new Error('test recipient stopped');
+        return value;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    const ready = /^listening ([0-9]+)$/.exec(await readDelivery());
+    assert.ok(ready);
+    const webhook = 'http://127.0.0.1:' + ready[1] + '/v1/otp/deliveries';
+    assert.equal((await fetch(webhook, { method: 'POST', body: '{}' })).status, 401);
     const env = {
       PATH: process.env.PATH, HOME: temp, LANG: 'C.UTF-8', GOMAXPROCS: '2',
       TELESRV_LISTEN: '127.0.0.1:2398', TELESRV_ADMIN_API_ADDR: '127.0.0.1:2526',
       TELESRV_POSTGRES_DSN: dsn.href, TELESRV_POSTGRES_MODE: 'external',
       TELESRV_ADMIN_API_TOKEN: adminKey, TELESRV_ADMIN_UI_PASSWORD: secret(),
-      TELESRV_ADMIN_SESSION_KEY: secret(), TELESRV_DEV_AUTH_CODE: code,
-      TELESRV_PHONE_CODE_DELIVERY_PROVIDER: 'development',
+      TELESRV_ADMIN_SESSION_KEY: secret(), TELESRV_OTP_WEBHOOK_SECRET: shared,
+      TELESRV_PHONE_CODE_DELIVERY_PROVIDER: 'webhook', TELESRV_OTP_WEBHOOK_URL: webhook,
+      TELESRV_EMAIL_SIGNUP_ENABLE: 'false', TELESRV_RUIGRAM_REQUIRE_SAFE_AUTH: 'true',
       TELESRV_TURN_ENABLE: 'false', TELESRV_SFU_ENABLE: 'false',
       TELESRV_LIVESTREAM_RTMP_ADDR: '127.0.0.1:2400', TELESRV_STICKER_SEED_MAX_SETS: '2'
     };
@@ -97,7 +123,8 @@ async function run() {
     browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || '/usr/bin/chromium',
       headless: true, args: ['--disable-dev-shm-usage'] });
     step = 'initial registration';
-    const first = await device(browser, code, true);
+    const first = await device(browser, readDelivery, true);
+    const retryAt = Date.now() + 31000;
     const owner = await until('signup and Stars grant', async () => {
       const { rows } = await db.query(
         'SELECT u.id,b.balance FROM users u JOIN stars_balances b ON b.user_id=u.id WHERE u.phone=$1', [phone]);
@@ -142,7 +169,10 @@ async function run() {
       .find(u => u.callback_query?.data === 'confirmed'));
     await bot.call('answerCallbackQuery', { callback_query_id: callback.callback_query.id, text: 'OK' });
     step = 'second device sign-in';
-    const second = await device(browser, code);
+    // The normal 30s per-account rate limit stays active in this test.
+    if (Date.now() < retryAt) await delay(retryAt - Date.now());
+    const second = await device(browser, readDelivery);
+    console.log('Both sign-ins used signed delivery via the local RuiGram Auth registry');
     await openChat(second);
     step = 'cross-device sync';
     const message = 'Synced ' + randomUUID().slice(-9);
@@ -163,6 +193,11 @@ async function run() {
     step = 'authorized gift pack import and collectible grant';
     await require('./gifts.cjs')(db, owner, adminKey);
   } finally {
+    if (auth?.pid && auth.exitCode === null && !auth.signalCode) {
+      const stopped = once(auth, 'exit');
+      auth.kill('SIGTERM');
+      await stopped;
+    }
     await browser?.close();
     if (backend?.pid && backend.exitCode === null && !backend.signalCode) {
       const done = once(backend, 'exit');

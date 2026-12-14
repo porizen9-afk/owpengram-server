@@ -14,6 +14,7 @@ import re
 import secrets
 import sqlite3
 import time
+from urllib.error import HTTPError
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -218,29 +219,44 @@ class Bot:
     def send(self, chat_id, text):
         return self.call("sendMessage",{"chat_id":chat_id,"text":text},timeout=8)
 
+    def _reply_to_command(self, registry, update):
+        message = update.get("message", {})
+        chat = message.get("chat", {})
+        text = message.get("text", "")
+        private = chat.get("type") == "private" and chat.get("id") == message.get("from", {}).get("id")
+        command = text.split(" ",1)[0].split("@",1)[0]
+        if private and (command == "/reserve" or text == "/start reserve"):
+            ticket = registry.request_number(chat["id"])
+            if ticket:
+                self.send(chat["id"], "Заявка на внутренний номер RuiGram — "+ticket+"\nПередайте администратору только номер этой заявки. Действует 10 минут. Никогда не передавайте коды входа. После подтверждения запросите /number.")
+            else:
+                self.send(chat["id"], "Номер уже назначен. Посмотреть его можно через /number.")
+        elif private and command in ("/start","/number"):
+            try:
+                phone = registry.allocate(chat["id"])
+            except RuntimeError:
+                self.send(chat["id"], "Выдача номера сейчас недоступна. Если у вас есть заявка, дождитесь подтверждения или истечения 10 минут.")
+            else:
+                self.send(chat["id"], "Ваш внутренний номер RuiGram: +"+phone+"\nВведите его в RuiGram. Код входа придёт сюда. Это не телефонный номер и не аккаунт Telegram. Никому не сообщайте коды.")
+
+    def process_updates(self, registry, updates):
+        for update in updates:
+            try:
+                self._reply_to_command(registry, update)
+            except HTTPError as exc:
+                # A user may block the bot between requesting a number and
+                # receiving the response. Do not stall every other account.
+                # Preserve the cursor for transient failures and bad tokens.
+                if exc.code not in (400, 403):
+                    raise
+                exc.close()
+            registry.set_offset(update["update_id"] + 1)
+
     def poll(self, registry):
         while True:
             try:
                 updates = self.call("getUpdates",{"offset":registry.offset(),"timeout":25,"allowed_updates":["message"]},timeout=35)
-                for update in updates:
-                    message = update.get("message", {})
-                    chat = message.get("chat", {})
-                    text = message.get("text", "")
-                    private = chat.get("type") == "private" and chat.get("id") == message.get("from", {}).get("id")
-                    command = text.split(" ",1)[0].split("@",1)[0]
-                    if private and (command == "/reserve" or text == "/start reserve"):
-                        ticket = registry.request_number(chat["id"])
-                        if ticket:
-                            self.send(chat["id"], "Заявка на внутренний номер RuiGram — "+ticket+"\nПередайте администратору только номер этой заявки. Действует 10 минут. Никогда не передавайте коды входа. После подтверждения запросите /number.")
-                        else:
-                            self.send(chat["id"], "Номер уже назначен. Посмотреть его можно через /number.")
-                    elif private and command in ("/start","/number"):
-                        try:
-                            phone = registry.allocate(chat["id"])
-                            self.send(chat["id"], "Ваш внутренний номер RuiGram: +"+phone+"\nВведите его в RuiGram. Код входа придёт сюда. Это не телефонный номер и не аккаунт Telegram. Никому не сообщайте коды.")
-                        except RuntimeError:
-                            self.send(chat["id"], "Выдача номера сейчас недоступна. Если у вас есть заявка, дождитесь подтверждения или истечения 10 минут.")
-                    registry.set_offset(update["update_id"]+1)
+                self.process_updates(registry, updates)
             except Exception:
                 # Exceptions may embed the Bot API URL/token: never print them.
                 time.sleep(3)
