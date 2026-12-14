@@ -1,7 +1,8 @@
 // Server-side Node.js 22+. Do not bundle bot credentials in a browser app.
-import { readFile, stat } from 'node:fs/promises';
+import { openAsBlob } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { basename } from 'node:path';
+import { basename, extname } from 'node:path';
 
 export class BotError extends Error {
   constructor(status) {
@@ -85,13 +86,60 @@ export class Bot {
     return this.call('sendMessage', { ...options, chat_id: chatId, text });
   }
 
-  async sendDocument(chatId, file, caption = '') {
-    if ((await stat(file)).size > 25 * 1024 * 1024) throw new RangeError('File exceeds 25 MiB');
+  async #upload(method, field, chatId, file, options) {
+    if (typeof options === 'string') options = { caption: options };
+    const info = await stat(file);
+    if (!info.isFile()) throw new TypeError('Expected a regular file');
+    if (info.size > 25 * 1024 * 1024) throw new RangeError('File exceeds 25 MiB');
+    const mime = {
+      '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
+      '.gif': 'image/gif', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg',
+      '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.m4a': 'audio/mp4', '.pdf': 'application/pdf'
+    }[extname(file).toLowerCase()] || 'application/octet-stream';
     const form = new FormData();
+    for (const [key, value] of Object.entries(options)) {
+      if (!/^[a-z_]+$/.test(key) || key === field || key === 'chat_id') {
+        throw new TypeError('Invalid upload field');
+      }
+      if (value != null) form.set(key, typeof value === 'string' ? value : JSON.stringify(value));
+    }
     form.set('chat_id', String(chatId));
-    form.set('caption', caption);
-    form.set('document', new Blob([await readFile(file)]), basename(file));
-    return this.call('sendDocument', form);
+    const blob = await openAsBlob(file, { type: mime });
+    if (blob.size > 25 * 1024 * 1024) throw new RangeError('File exceeds 25 MiB');
+    form.set(field, blob, basename(file));
+    return this.call(method, form);
+  }
+
+  sendDocument(chatId, file, options = {}) {
+    return this.#upload('sendDocument', 'document', chatId, file, options);
+  }
+
+  sendPhoto(chatId, file, options = {}) {
+    return this.#upload('sendPhoto', 'photo', chatId, file, options);
+  }
+
+  sendAudio(chatId, file, options = {}) {
+    return this.#upload('sendAudio', 'audio', chatId, file, options);
+  }
+
+  sendVoice(chatId, file, options = {}) {
+    return this.#upload('sendVoice', 'voice', chatId, file, options);
+  }
+
+  sendVideo(chatId, file, options = {}) {
+    return this.#upload('sendVideo', 'video', chatId, file, options);
+  }
+
+  sendVideoNote(chatId, file, options = {}) {
+    return this.#upload('sendVideoNote', 'video_note', chatId, file, options);
+  }
+
+  sendSticker(chatId, file, options = {}) {
+    return this.#upload('sendSticker', 'sticker', chatId, file, options);
+  }
+
+  sendAnimation(chatId, file, options = {}) {
+    return this.#upload('sendAnimation', 'animation', chatId, file, options);
   }
 
   async *updates({ offset = 0, timeout = 30, signal } = {}) {

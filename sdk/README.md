@@ -33,7 +33,7 @@ me = bot.call("getMe")
 bot.call("setMyCommands", commands=[{"command": "start", "description": "Начать"}])
 # chat_id берётся из полученного сообщения
 bot.send_document(chat_id, "guide.pdf", caption="Инструкция")
-bot.call("sendPhoto", chat_id=chat_id, upload=("photo", "photo.jpg"))
+bot.send_photo(chat_id, "photo.jpg", caption="Обложка")
 ```
 
 ```js
@@ -41,10 +41,28 @@ import { Bot } from './ruigram.mjs';
 const bot = new Bot();
 const me = await bot.call('getMe');
 await bot.sendDocument(chatId, 'guide.pdf', 'Инструкция');
+await bot.sendPhoto(chatId, 'photo.jpg', { caption: 'Обложка' });
 await bot.call('setChatMenuButton', {
   menu_button: { type: 'web_app', text: 'Открыть', web_app: { url: 'https://app.example.org/' } }
 });
 ```
+
+### Вложения с диска
+
+Методы принимают идентификатор чата, путь к файлу на машине бота и параметры запроса. Для Python используйте именованные параметры. Для JavaScript передайте объект третьим аргументом. Строка подписи для sendDocument также поддерживается. Используйте файлы, выбранные кодом вашего бота. Не подставляйте в путь произвольный текст сообщения пользователя.
+
+| Вложение | Python | Node.js |
+|---|---|---|
+| Фотография | send_photo | sendPhoto |
+| Документ | send_document | sendDocument |
+| Звуковая дорожка | send_audio | sendAudio |
+| Голосовое сообщение | send_voice | sendVoice |
+| Видео | send_video | sendVideo |
+| Кружок | send_video_note | sendVideoNote |
+| Стикер | send_sticker | sendSticker |
+| Анимация | send_animation | sendAnimation |
+
+SDK использует multipart/form-data и проверяет размер до передачи. Допустимые типы содержимого и параметры зависят от метода. К файлу можно передать reply_markup как объект. Для повторной отправки серверного file_id используйте call с соответствующим именем поля вместо локального пути.
 
 Для webhook остановите polling. Принимайте POST только после сравнения заголовка `X-Telegram-Bot-Api-Secret-Token` с вашим отдельным секретом за постоянное время. Сохраняйте обработанные update_id, возвращайте 2xx после успешного приёма. Перед переходом к polling вызовите deleteWebhook. Допускается один активный poller на бота. Оба итератора запрашивают следующий пакет с offset последнего обработанного события плюс один. Для восстановления после сбоя сохраните следующий offset в своём хранилище. Для polling и webhook обработчик должен выдерживать повтор события.
 

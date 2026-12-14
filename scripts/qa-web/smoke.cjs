@@ -36,6 +36,7 @@ async function openChat(page) {
   await page.getByText('TestEcho', { exact: true }).first().click();
   await page.getByText('RuiGram SDK • verification', { exact: false }).last().waitFor();
   await page.getByText('README.md', { exact: false }).last().waitFor();
+  await page.getByText('RuiGram test photo', { exact: false }).last().waitFor();
 }
 
 async function run() {
@@ -152,6 +153,9 @@ async function run() {
     step = 'text, inline keyboard and file';
     await bot.sendMessage(owner, 'RuiGram SDK • verification');
     await bot.sendDocument(owner, path.join(root, 'sdk/README.md'));
+    const picture = await bot.sendPhoto(owner, path.join(root, 'internal/branding/ruigram.png'),
+      { caption: 'RuiGram test photo' });
+    assert.ok(picture.photo?.length > 0);
     await openChat(first);
     step = 'start bot from first device';
     const start = first.locator('[contenteditable=true]:visible').last();

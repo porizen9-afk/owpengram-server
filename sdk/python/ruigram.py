@@ -71,7 +71,11 @@ class Bot:
             field, file = upload
             if not re.fullmatch("[a-z_]+", field):
                 raise ValueError("Invalid upload field")
+            if field in params or not isinstance(file, (str, os.PathLike)):
+                raise ValueError("Invalid upload")
             file = Path(file)
+            if not file.is_file():
+                raise ValueError("Expected a regular file")
             if file.stat().st_size > 25 << 20:
                 raise ValueError("File exceeds 25 MiB")
             boundary = secrets.token_hex(24)
@@ -85,7 +89,11 @@ class Bot:
             filename = re.sub(r'[\x00-\x1f"\\]', "_", file.name)
             mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
             parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n'.encode())
-            parts.extend([file.read_bytes(), f"\r\n--{boundary}--\r\n".encode()])
+            with file.open("rb") as stream:
+                payload = stream.read((25 << 20) + 1)
+            if len(payload) > 25 << 20:
+                raise ValueError("File exceeds 25 MiB")
+            parts.extend([payload, f"\r\n--{boundary}--\r\n".encode()])
             body = b"".join(parts)
         else:
             body = json.dumps(params).encode()
@@ -111,6 +119,27 @@ class Bot:
 
     def send_document(self, chat_id, file, **kwargs):
         return self.call("sendDocument", chat_id=chat_id, upload=("document", file), **kwargs)
+
+    def send_photo(self, chat_id, file, **kwargs):
+        return self.call("sendPhoto", chat_id=chat_id, upload=("photo", file), **kwargs)
+
+    def send_audio(self, chat_id, file, **kwargs):
+        return self.call("sendAudio", chat_id=chat_id, upload=("audio", file), **kwargs)
+
+    def send_voice(self, chat_id, file, **kwargs):
+        return self.call("sendVoice", chat_id=chat_id, upload=("voice", file), **kwargs)
+
+    def send_video(self, chat_id, file, **kwargs):
+        return self.call("sendVideo", chat_id=chat_id, upload=("video", file), **kwargs)
+
+    def send_video_note(self, chat_id, file, **kwargs):
+        return self.call("sendVideoNote", chat_id=chat_id, upload=("video_note", file), **kwargs)
+
+    def send_sticker(self, chat_id, file, **kwargs):
+        return self.call("sendSticker", chat_id=chat_id, upload=("sticker", file), **kwargs)
+
+    def send_animation(self, chat_id, file, **kwargs):
+        return self.call("sendAnimation", chat_id=chat_id, upload=("animation", file), **kwargs)
 
     def updates(self, offset=0, timeout=30):
         while True:
