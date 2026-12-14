@@ -192,6 +192,8 @@ async function run() {
     console.log('Two devices, one grant, document, callback, polling and sync OK');
     step = 'authorized gift pack import and collectible grant';
     await require('./gifts.cjs')(db, owner, adminKey);
+    step = 'selective session revocation';
+    await require('./sessions.cjs')(db, owner, adminKey, first, second, bot);
   } finally {
     if (auth?.pid && auth.exitCode === null && !auth.signalCode) {
       const stopped = once(auth, 'exit');
