@@ -4,17 +4,17 @@
 
 ## Текущее состояние
 
-Закрытая тестовая версия. Код сервера и админки в 21f89c78, Android в 92e52363, Windows Web Desktop в a6d9a77ee. Новее опубликованной сборки находятся исправления входа, SDK и выдачи подарков в 22505343. Адрес VPS владельца и действующий токен доставки не настраивались.
+Закрытая тестовая версия. Код сервера и админки в 1c38585a, Android в 92e52363, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
 
 | Компонент | Сборка и результаты |
 |---|---|
-| Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-server/actions/runs/49125957068/artifacts/16683500061) · [запуск Android 15](https://github.com/porizen9-afk/owpengram-server/actions/runs/49125957068/artifacts/16682384282). Проверены подпись, установка, запуск, выбор сервера и подсказка про виртуальный номер. На системной заставке этой версии остался прежний знак. Временный ключ. |
+| Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-server/actions/runs/49125957068/artifacts/16683500061) · [регистрация на Android 15](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240350736/artifacts/16728589042). Проверены подпись, установка, запуск, выбор сервера и подсказка про виртуальный номер. На системной заставке этой версии остался прежний знак. Временный ключ. |
 | Windows x64 | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. [Нативный Qt](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49239641158) собирается отдельно. |
-| Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-server/actions/runs/49126433525/artifacts/16681606845) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-server/actions/runs/49126433525/artifacts/16681144669). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
-| Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-server/actions/runs/49126433525/artifacts/16681224462). Версия на сервере проверена с двумя сеансами Chromium. |
-| Проверки | [GitHub Actions](https://github.com/porizen9-afk/owpengram-server/actions/runs/49126433525) успешно завершены. Локально 85 пакетов Go с тестами, отдельно 496 тестов PostgreSQL. |
+| Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16729072562) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16728418932). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
+| Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16728229351). Версия на сервере проверена с двумя сеансами Chromium. |
+| Проверки | [Серверное задание в GitHub Actions](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/job/151484681880) успешно завершено. Локально 85 пакетов Go с тестами, отдельно 497 тестов PostgreSQL. |
 
-Для скачивания артефактов обычно требуется вход в GitHub. По метаданным текущий срок хранения заканчивается 13 марта 2027 г. Убедитесь в совпадении контрольных сумм. SHA-256 файла RuiGram-Android.apk внутри архива — `bd127f4f4fba77ad4c03f44ab01ad0da734851dc8f20dbb02b445e4b7d95b4b4`.
+Для скачивания артефактов обычно требуется вход в GitHub. По метаданным текущий срок хранения заканчивается 13–14 марта 2027 г. Убедитесь в совпадении контрольных сумм. SHA-256 файла RuiGram-Android.apk внутри архива — `bd127f4f4fba77ad4c03f44ab01ad0da734851dc8f20dbb02b445e4b7d95b4b4`.
 
 [Установка](docs/ruigram-deploy.ru.md) · [Bot API](sdk/README.md) · [Следующие шаги](#как-продолжать-работу)
 
@@ -26,9 +26,9 @@
 ```text
 3f3e73db3450c0747c93063648761a015601bdc78da458997f3ab33b2972edc3  RuiGram-Android-test-6.zip
 b780636597b5548b987015bd10a88f119c7a07c8a9e4779b16dda76bf67f9e77  RuiGram-WebDesktop-Windows-x64.zip
-e4d55c2206645b0c34333416a04a5775753aecd644d5ff0a463287ddfc251630  RuiGram-Web.zip
-032d34a6e6f29a5725a85ff157e02244f6e5afeacd02c897222e5eef18329cd4  RuiGram-server-linux.zip
-b3e161eae1d0bfaf6482d83644dbe4da589cb823714aaf73fd2b075a763f609d  RuiGram-VPS-linux-amd64.zip
+1c9a0c539a9fabea69e63d197376a1a7f25f135095383024cbe9b8e83a2f5200  RuiGram-Web.zip
+63e5de806f4281dd8f68e525b9c6dab30a718b5eda8fbb676adf364cdb9eb3cb  RuiGram-server-linux.zip
+896cc5cdcc39e56f54ef8ad490f5e4cbd7727f185ab11673f4b841a7745ac463  RuiGram-VPS-linux-amd64.zip
 ```
 
 </details>
@@ -151,6 +151,9 @@ RuiGram Auth выдаёт внутренний номер в личном чат
 - В [сборке Qt ff0086e36](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49124828060) через 84 мин закончилась память MSBuild при обработке вывода CL. В 0c85bb08b используется x64-версия MSBuild и ограничено число параллельных компиляций. Добавлено отдельное сохранение бинарного файла перед упаковкой.
 
 - Прямой запуск Actions для сервера вернул 422. В репозитории Desktop разрешены сборки. Запущены [совместная сборка](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281) c сервером 1c38585a и Android ca8c05d0 и [отдельная проверка APK 6](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240350736). Изменения разрешений не требовались. [Порядок обновления версий](docs/ruigram-integration.md#сборки-из-общего-ci).
+
+- Задание backend / build завершилось успешно. В таблице приведены проверенные контрольные суммы трёх новых ZIP. На чистой PostgreSQL пройдены все проверки, включая проверку плана запроса. Подтверждены запуск панели из архива, регистрация и синхронизация двух Web-сессий, установка меню Mini App, передача документа, получение callback и повторная выдача подарков без дубликатов.
+- В [тесте 49240350736](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240350736/artifacts/16728589042) на Android 15 зарегистрирован синтетический пользователь RuiMobile, в базе одна сессия и 1000 Stars. На welcome.png и online.png виден логотип RuiGram. Последний кадр снят до завершения анимации перехода с экрана профиля. В ebdb26d7 добавлен отдельный тест отправки сообщения от бота в Android, ответа из обычного редактора и подтверждения от Bot API.
 
 ## Как продолжать работу
 
