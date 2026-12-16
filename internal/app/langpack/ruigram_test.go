@@ -30,3 +30,18 @@ func TestVirtualLoginCopy(t *testing.T) {
 		}
 	}
 }
+
+func TestRuiGramInternalGiftCopy(t *testing.T) {
+	for _, lang := range []string{"en", "ru"} {
+		p := domain.LangPack{LangPack: "webk", LangCode: lang, Version: 40,
+			Strings: []domain.LangPackString{{Key: "StarGiftUpgradeSubtitle"}, {Key: "StarGiftUpgradeTradableText"}, {Key: "StarGiftUpgradeTradableTextPrepaid"}, {Key: "Other", Value: "original"}}}
+		applyGiftCopy(&p, "Other")
+		if p.Version != 40 || p.Strings[0].Value != "" {
+			t.Fatal("changed another server")
+		}
+		applyGiftCopy(&p, "RuiGram")
+		if p.Version != 41 || !strings.Contains(p.Strings[0].Value, "@GiftChanges") || !strings.Contains(p.Strings[1].Value, "RuiGram Stars") || !strings.Contains(p.Strings[2].Value, "%s") || p.Strings[3].Value != "original" {
+			t.Errorf("unexpected gift text: %+v", p)
+		}
+	}
+}

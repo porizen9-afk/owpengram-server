@@ -59,3 +59,50 @@ func applyLoginCopy(pack *domain.LangPack, product string) {
 		pack.Version++
 	}
 }
+
+// Keep internal collectibles distinct from external marketplaces in login
+// sessions on Web, Android and Desktop, including clients with cached packs.
+func applyGiftCopy(pack *domain.LangPack, product string) {
+	if !strings.EqualFold(product, "RuiGram") {
+		return
+	}
+	ru := normalizeCode(pack.LangCode) == "ru"
+	choose := func(en, localized string) string {
+		if ru {
+			return localized
+		}
+		return en
+	}
+	about := choose("Get a numbered collectible in RuiGram. Gift data by @GiftChanges.", "Получите коллекционный подарок с номером в RuiGram. Данные от @GiftChanges.")
+	trade := choose("List your gift for RuiGram Stars inside this server. No cash or TON payouts.", "Продайте подарок за RuiGram Stars на этом сервере. Вывода в деньги или TON нет.")
+	prepay := choose("%s can list the gift for RuiGram Stars.", "%s сможет продать подарок за RuiGram Stars.")
+	changed := false
+	for i := range pack.Strings {
+		item := &pack.Strings[i]
+		if item.Pluralized {
+			continue
+		}
+		switch item.Key {
+		case "StarGiftUpgradeSubtitle", "Gift2UpgradeText", "lng_gift_upgrade_about", "GiftUpgradeTextOwn", "Gift.Upgrade.Description":
+			item.Value = about
+		case "StarGiftUpgradeTradableText", "Gift2UpgradeFeature3Text", "Gift2UpgradeFeature3TextLearn", "GiftsFeature2Text",
+			"lng_gift_upgrade_tradable_about", "GiftUpgradeTradeableDescription", "StarGiftInfoTradableSubtitle",
+			"Gift.Demo.Tradable.Text", "Gift.Upgrade.Tradable.Description", "Gift.Upgrade.Tradable.IncludeDescription":
+			item.Value = trade
+		case "StarGiftUpgradeTradableTextPrepaid", "Gift2PrepayUpgradeFeature3Text":
+			item.Value = prepay
+		case "lng_gift_upgrade_tradable_about_user", "lng_gift_upgrade_tradable_about_channel":
+			item.Value = strings.Replace(prepay, "%s", "{name}", 1)
+		case "GiftPeerUpgradeTradeableDescription":
+			item.Value = strings.Replace(prepay, "%s", "{user}", 1)
+		case "Gift.Upgrade.Tradable.GiftDescription":
+			item.Value = strings.Replace(prepay, "%s", "%@", 1)
+		default:
+			continue
+		}
+		changed = true
+	}
+	if changed && pack.Version > 0 && pack.Version < math.MaxInt32 {
+		pack.Version++
+	}
+}

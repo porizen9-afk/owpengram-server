@@ -225,12 +225,16 @@ func (h *handler) load(name string) *entry {
 }
 
 // Keep the immutable upstream payment module intact for older clients. The
-// import map loads a cache-revalidated copy with the two current UI states
-// for non-convertible gifts. Verify these selectors on every Web update.
+// import map loads a revalidated copy with RuiGram prices and conversion
+// eligibility. Verify these selectors on every Web update.
 const giftModule = "payment-C5eE2wb3.js"
 const giftAlias = "ruigram-gifts.js"
 
 var giftCopy = strings.NewReplacer(
+	"(()=>{var t=fc();return t.firstChild,R(t,()=>q(e.value.value,e.value.currency),null),t})()",
+	"ruiGramGiftPrice(e.value,q(e.value.value,e.value.currency))",
+	"return P(G,{get key(){return V(()=>!!r.pFlags.value_is_average)()?`StarGiftValueAboutAverage`:r.pFlags.last_sale_on_fragment?`StarGiftValueAboutLastFragment`:`StarGiftValueAboutLastTelegram`},get args(){return[i.title]}})",
+	"return ruiGramEstimateNote()",
 	"e.gift.raw.convert_stars!==void 0&&!e.gift.isUpgraded", "e.gift.raw.convert_stars>0&&!e.gift.isUpgraded",
 	"r=f?.convert_stars&&_&&!v", "r=f?.convert_stars>0&&_&&!v",
 	"_&&!v&&P(Y.Subtitle,{get children(){return[V(()=>a(`StarGiftReceivedSubtitle`",
@@ -254,7 +258,8 @@ func (h *handler) read(name string) *entry {
 		return nil
 	}
 	if name == giftAlias {
-		body = []byte(giftCopy.Replace(string(body)))
+		const valueImport = "import {ruiGramGiftPrice, ruiGramEstimateNote} from './ruigram-value.js';\n"
+		body = []byte(valueImport + giftCopy.Replace(string(body)))
 	}
 	if name == indexFile && len(h.display) > 0 {
 		body = bytes.Replace(body, []byte("/* SERVER_IDENTITY */ null"), h.display, 1)

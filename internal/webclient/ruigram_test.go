@@ -114,3 +114,26 @@ func TestRuiGramWebGiftConversionEligibility(t *testing.T) {
 		}
 	}
 }
+
+func TestRuiGramGiftPriceAndEstimate(t *testing.T) {
+	h := Handler()
+	module := get(t, h, http.MethodGet, "/"+giftAlias, nil)
+	for _, fragment := range []string{
+		"from './ruigram-value.js'",
+		"ruiGramGiftPrice(e.value,q(e.value.value,e.value.currency))",
+		"return ruiGramEstimateNote()",
+	} {
+		if bytes.Count(module.Body.Bytes(), []byte(fragment)) != 1 {
+			t.Errorf("missing or ambiguous price component %q", fragment)
+		}
+	}
+	js := get(t, h, http.MethodGet, "/ruigram-value.js", nil)
+	if js.Code != http.StatusOK || js.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatal("expected a revalidated gift price module")
+	}
+	for _, fragment := range []string{"initial_sale_stars", "RuiGram Stars", "≈", "нельзя обменять", "cannot be redeemed"} {
+		if !bytes.Contains(js.Body.Bytes(), []byte(fragment)) {
+			t.Errorf("missing price or disclosure %q", fragment)
+		}
+	}
+}

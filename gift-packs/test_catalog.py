@@ -38,3 +38,18 @@ class CatalogTests(unittest.TestCase):
                 path.write_bytes(wrong)
                 with self.assertRaises(ValueError):
                     asset(row, directory)
+
+    def test_collection_sources(self):
+        from build_catalog import read_collections
+        entries = read_collections()
+        self.assertEqual(len(entries), 3)
+        for group, count in [('models', 155), ('patterns', 676), ('backdrops', 180)]:
+            self.assertEqual(sum(len(e[group]) for e in entries.values()), count)
+        for entry in entries.values():
+            self.assertEqual(entry['upgrade_stars'], 25)
+            for item in entry['models'] + entry['patterns']:
+                self.assertRegex(item['sha256'], r'^[0-9a-f]{64}$')
+                self.assertTrue(0 < item['bytes'] <= 512 * 1024)
+            for item in entry['backdrops']:
+                for key in ('center', 'edge', 'text', 'pattern'):
+                    self.assertRegex(item[key], r'^#[0-9a-fA-F]{6}$')
