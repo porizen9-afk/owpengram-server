@@ -1,15 +1,15 @@
-# RuiGram · 14 декабря 2026
+# RuiGram · 16 декабря 2026
 
 Общая ветка работы в трёх репозиториях — `ruigram/continuation`. Основные ветки не менялись. Здесь ведётся общий журнал.
 
 ## Текущее состояние
 
-Закрытая тестовая версия. Код сервера и админки в a0656c88, Android в ca8c05d0, нативный Windows RC22 в 0c85bb08b, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
+Закрытая тестовая версия. Код сервера и админки в a0656c88, Android в ca8c05d0, нативный Windows RC24 в dd8cb8f9a, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
 
 | Компонент | Сборка и результаты |
 |---|---|
 | Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732116696) · [проверка подписи и манифеста](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732431615). com.ruigram.messenger 13.2.1, подписи v1 и v2. Временный ключ отличается от подписи предыдущей сборки. [Заставка](docs/screenshots/android-15-splash.png) · [Приветствие](docs/screenshots/android-15-welcome.png) · [Переписка](docs/screenshots/android-15-sync.png) · [Файл и фото](docs/screenshots/android-15-media.png) · [Полный отчёт](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49314365992/artifacts/16768775507) |
-| Windows x64 | [Установщик, переносная версия и EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49239641158/artifacts/16736427574) · [нативный бинарный файл с лицензиями](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49239641158/artifacts/16736133734). [Проверены установка, запуск и удаление RC22](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49309678417). Старая картинка на экране приветствия. |
+| Windows x64 | [Установщик, переносная версия и EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49327704786/artifacts/16786159590) · [нативный бинарный файл с лицензиями](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49327704786/artifacts/16789128264). [Проверены установка, запуск и удаление RC24](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49812632725). Логотип исправлен. Под ним старая подпись про Telegram. |
 | Windows Web Desktop | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. |
 | Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765201020) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765840322). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
 | Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765195853). Версия на сервере проверена с двумя сеансами Chromium. |
@@ -26,8 +26,8 @@
 
 ```text
 37c247c69c91f6c7412d44451230125d194f8112610336ac5ae94eb688abeae8  RuiGram-Android-test-1.zip
-a5ab96ccc63aaf0056f8d0bc99c81c906ba0884ed7bba9ba0769f516abfcb7ea  RuiGram-Windows-x64-rc-22.zip
-9fd325e0d3964e93d5b1cf4f6e782e508457733855f0ba15c704e79cf3c7f981  RuiGram-Windows-native-22.zip
+1d3c4e1cc40b8cdef564e8989cb9be8243d60e026919932e8fb6131ce85a7ed8  RuiGram-Windows-x64-rc-24.zip
+fd5af12e75b2819a0a4a0cd382cb7bc22592142ccc3f7c5fc94f9932727ca08f  RuiGram-Windows-native-24.zip
 b780636597b5548b987015bd10a88f119c7a07c8a9e4779b16dda76bf67f9e77  RuiGram-WebDesktop-Windows-x64.zip
 7b15d62c094180b450233406cbb01f7fea26a313a0970652c5d9b52cd0e1214b  RuiGram-Web.zip
 7a8aaf831843c40fb8d07e0312b2a3e0f14f0e6d24a634b1280a2f40c5d63698  RuiGram-server-linux.zip
@@ -221,10 +221,15 @@ RuiGram Auth выдаёт внутренний номер в личном чат
 - [Сборка 49248270677](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49248270677/job/151547254342) остановлена GitHub по лимиту 6 часов. После settings_quick_replies.cpp в 11:42:27 UTC не было новых сообщений компилятора вплоть до остановки в 15:52. Сообщения об ошибке C++ не было. RC22 по-прежнему рабочая.
 - В dd8cb8f9a MSBuild перенаправляет вывод в обычный файл и следит за его ростом. При отсутствии новых данных более 15 минут один раз повторяется компиляция с одним рабочим процессом в том же каталоге. Реальная ошибка компиляции возвращается немедленно без повтора. Локально проверены успех, код ошибки 9, остановка зависшего тестового процесса и рабочий процесс с периодическим выводом. Запущена [сборка 49327704786](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49327704786).
 
+## 16 декабря · Проверка запуска Windows
+
+- [Сборка RC24](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49327704786) завершилась успешно за 97 минут. [Отдельная проверка](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49812632725/job/153473439683) сверила SHA-256, установила клиент в папку с пробелами и запустила установленную и переносную версии на чистой Windows. Оба окна отвечали, удаление прошло успешно. SHA-256 RuiGram-Windows-Setup.exe внутри RC24 — `cf124ff91a1f155b02084e86edd7f9fafcb06dce81034922b693ab5c2b56b2fe`.
+- На снимке RC24 виден правильный логотип R. Описание под ним всё ещё называло приложение официальным клиентом Telegram. В dad6126f4 исправлены 13 пар строк RU и EN. Защита действует при загрузке из кэша, применении и удалении записей языкового пакета. В подсказках указан виртуальный номер из RuiGram Auth. Локальная проверка логотипа и переводов пройдена. Запущена [сборка RC25](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49813655370).
+
 ## Как продолжать работу
 
 1. Сверить состояние трёх веток ruigram/continuation, git status и последние Actions. Если в среде есть локальные изменения, сохранить их. Старые результаты ниже по истории журнала относятся к указанным там коммитам. [Команды для тестов](docs/ruigram-integration.md#как-продолжить-проверку) и [установка VPS](docs/ruigram-deploy.ru.md) описаны отдельно.
-2. Проверить [нативный Desktop dd8cb8f9a](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49327704786). При ошибке искать первый сбой компилятора в соответствующем job. Для слишком большого лога скрипт диагностики в .github/workflows/ruigram-diagnostics.yml требует ID этого job. Не подменять нативный релиз дополнительным Web Desktop.
+2. Проверить [сборку RC25 dad6126f4](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49813655370). После успеха указать её номер и имя пакета в .github/workflows/ruigram-install-check.yml, проверить установщик и снимок экрана, затем обновить таблицу и SHA-256. При ошибке сборки искать первый сбой компилятора в соответствующем job, для большого лога использовать ruigram-diagnostics.yml.
 3. На отдельном стенде с согласованным адресом, HTTPS и серверными секретами настроить оператора и реальную доставку RuiGram Auth. Публичный сервер в этой проверке не развёртывался. Сначала проверить два тестовых аккаунта, повторный вход, отзыв сессии, попытку назначения занятого номера и восстановление SQLite с PostgreSQL из одной копии. Не путать токен Telegram-бота с токенами RuiFather.
 4. На физических устройствах проверить маршрутизацию, уведомления, разрешения, аватары, отправку голосового, кружка, файлов и фото, камеры и темы. Пройти клиентский цикл покупки, улучшения, переноса, отображения и перепродажи подарков между двумя аккаунтами. Проверить Mini Apps и HTTPS webhook во внешней среде. Не считать наличие кода доказательством работы каждого клиента.
 5. Перед выпуском провести проверку прав на распространение, подписей сборок, обновлений и изоляции административного API. Зафиксировать результаты и новые ссылки в этом файле. Не коммитить пароли, БД, ключи подписи, коды и реальные сессии.
