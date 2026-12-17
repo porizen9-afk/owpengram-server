@@ -106,7 +106,7 @@ jobs:
           bash scripts/build-release.sh --platform linux/amd64 --version ruigram-test --skip-web-build --out-dir dist
           archive=dist/owpengram-server-ruigram-test-linux-amd64.tar.gz
           tar -tzf "$archive" > dist/archive-contents.txt
-          for member in ruigram-vps.py sdk/javascript/ruigram.mjs sdk/javascript/miniapp.mjs sdk/python/ruigram.py gift-packs/energy-pack.zip gift-packs/grind-pack.zip gift-packs/build_catalog.py gift-packs/collections.json gift-packs/catalog-140.csv data/pgcache/embedded-postgres-binaries-linux-amd64-17.5.0.txz start.sh .env.example LICENSE owpengram-ctl bin/owpengram-server bin/owpengram-admin-panel tools/ruigram_auth_bot.py docs/ruigram-deploy.ru.md; do
+          for member in ruigram-vps.py sdk/javascript/ruigram.mjs sdk/javascript/miniapp.mjs sdk/python/ruigram.py gift-packs/energy-pack.zip gift-packs/grind-pack.zip gift-packs/build_catalog.py gift-packs/one_collection.py gift-packs/additional-collections.json gift-packs/collections.json gift-packs/catalog-140.csv data/pgcache/embedded-postgres-binaries-linux-amd64-17.5.0.txz start.sh .env.example LICENSE owpengram-ctl bin/owpengram-server bin/owpengram-admin-panel tools/ruigram_auth_bot.py docs/ruigram-deploy.ru.md; do
             grep -Fx "owpengram-server-ruigram-test-linux-amd64/$member" dist/archive-contents.txt
           done
           (cd dist && sha256sum "$(basename "$archive")" > SHA256SUMS)

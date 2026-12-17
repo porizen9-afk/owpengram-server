@@ -112,6 +112,9 @@ def build(rows, directory=None, collections=None, attributes=None):
     if collections:
         spec["pack_name"] = "RuiGram 140 Collectibles"
         spec["description"] += " Models, symbols and backdrops by @GiftChanges (api.changes.tg)."
+    if collections and len(rows) == 1:
+        spec["pack_name"] = "RuiGram " + rows[0]["title"]
+        spec["icon"] = "gift-" + rows[0]["source_id"]
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as archive, ThreadPoolExecutor(max_workers=4) as pool:
         files = pool.map(lambda row: asset(row, directory), rows)
