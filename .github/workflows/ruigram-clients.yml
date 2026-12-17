@@ -121,8 +121,8 @@ jobs:
         with:
           github-token: ${{ github.token }}
           repository: ${{ needs.apk.result == 'success' && github.repository || 'porizen9-afk/owpengram-desktop-client' }}
-          run-id: ${{ needs.apk.result == 'success' && github.run_id || '49240229281' }}
-          name: RuiGram-Android-test-${{ needs.apk.result == 'success' && github.run_number || '1' }}
+          run-id: ${{ needs.apk.result == 'success' && github.run_id || '50015632553' }}
+          name: RuiGram-Android-test-${{ needs.apk.result == 'success' && github.run_number || '11' }}
           path: apk
       - name: Verify the exact APK, Android manifest and certificate
         shell: bash
@@ -324,6 +324,11 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: python3 qa/scripts/qa-android/resume.py
+      - name: Check gift balance and upgrade against PostgreSQL on Android
+        timeout-minutes: 5
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: python3 qa/scripts/qa-android/gifts.py
       - name: Stop local RuiGram
         if: always()
         run: |

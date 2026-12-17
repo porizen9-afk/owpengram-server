@@ -1,10 +1,45 @@
 """Reopen the signed test app and verify missed messages and new media."""
+import re
 import time
 import uuid
 from pathlib import Path
 
 from chat import Bot, scalar, wait_chat
 from signup import adb, locate, screen
+
+
+def cold_start(package):
+    # Resolve the current launcher alias. The process may start before its
+    # Activity reaches RESUMED, especially during Android 15 profile setup.
+    main = ('-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER')
+    launcher = adb('shell', 'cmd', 'package', 'resolve-activity', '--brief', *main, package)
+    launcher = launcher.decode().strip().splitlines()[-1]
+    if not launcher.startswith(package + '/'):
+        raise RuntimeError('No matching RuiGram launcher')
+    adb('logcat', '-b', 'crash', '-c')
+    for attempt in range(2):
+        result = adb('shell', 'am', 'start', '-n', launcher, *main).decode()
+        if 'Error:' in result:
+            raise RuntimeError('Android rejected RuiGram activity start')
+        stable = 0
+        for _ in range(17):
+            time.sleep(2)
+            crash = adb('logcat', '-b', 'crash', '-d', '-t', '160').decode(errors='replace')
+            if 'Process: ' + package + ',' in crash or '>>> ' + package + ' <<<' in crash:
+                # Never upload arbitrary device logs, intent extras or account data.
+                frames = re.findall(r' at (org\.telegram\.[a-zA-Z0-9_$.]+)\(', crash)
+                types = re.findall(r'\b([a-zA-Z0-9_$.]+(?:Exception|Error)):', crash)
+                print('Crash types and methods', types[:4], frames[:8], flush=True)
+                raise RuntimeError('RuiGram crashed after cold start')
+            activities = adb('shell', 'dumpsys', 'activity', 'activities').decode(errors='replace')
+            resumed = any('ResumedActivity' in line and package + '/' in line
+                          for line in activities.splitlines())
+            stable = stable + 1 if resumed else 0
+            if stable >= 4:
+                print('RuiGram resumed on cold launch', attempt + 1, flush=True)
+                return
+        screen('launch-retry-' + str(attempt))
+    raise RuntimeError('RuiGram did not regain the foreground')
 
 
 def check():
@@ -16,15 +51,13 @@ def check():
     if len(before.splitlines()) != 2:
         raise RuntimeError('Expected two signed-in devices before restart')
     package = 'com.ruigram.messenger'
-    launcher = package + '/org.telegram.messenger.DefaultIcon'
     adb('shell', 'am', 'force-stop', package)
     if package in adb('shell', 'ps', '-A').decode().split():
         raise RuntimeError('Application still running')
     offline = 'Missed' + uuid.uuid4().hex[:8]
     bot.send_message(owner, offline)
-    adb('shell', 'am', 'start', '-n', launcher, '-a', 'android.intent.action.MAIN',
-        '-c', 'android.intent.category.LAUNCHER')
-    time.sleep(12)
+    cold_start(package)
+    time.sleep(5)
     screen('resumed-activity')
     try:
         locate('^Message$', 'already restored conversation', 6, capture=False)
