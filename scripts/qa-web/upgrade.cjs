@@ -41,20 +41,25 @@ module.exports = async function checkUpgrade({ browser, readDelivery, db, give, 
   await amount.fill('');
   await until('seller share', async () => /100\s*%/.test(await popup.innerText()), 8000);
   await amount.fill('250');
+  const submit = popup.locator('button.popup-footer-button');
+  await until('reject listing below the catalog minimum', async () => {
+    return await submit.isDisabled() && (await popup.innerText()).includes('500');
+  }, 8000);
+  await amount.fill('550');
   await until('seller proceeds', async () => {
     const offer = (await popup.innerText()).replace(/\s+/g, ' ');
     assert.doesNotMatch(offer, /NaN|undefined/);
-    return offer.includes('250 Stars') && offer.includes('$2.50');
+    return offer.includes('550 Stars') && offer.includes('$5.50');
   }, 10000);
   await popup.getByText(/^list for sale$/i).last().click();
   await until('private fixture listing', async () => {
     const result = await db.query(
       'SELECT currency,amount FROM star_gift_listings WHERE seller_peer_id=$1', [owner]);
-    return result.rows.length === 1 && result.rows[0].currency === 'XTR' && Number(result.rows[0].amount) === 250;
+    return result.rows.length === 1 && result.rows[0].currency === 'XTR' && Number(result.rows[0].amount) === 550;
   }, 10000);
   const price = popup.locator('.popup-star-gift-info-change-price');
   await price.waitFor();
   const [a, b] = await Promise.all([price.boundingBox(), balance.boundingBox()]);
   assert.ok(a && b && (a.y >= b.y + b.height || a.x + a.width <= b.x), 'listing covers balance');
-  console.log('Gift price, seller share and 250 Stars listing verified');
+  console.log('Gift price, seller share and 550 Stars listing verified');
 };

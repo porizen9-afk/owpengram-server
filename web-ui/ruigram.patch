@@ -1184,3 +1184,14 @@
 +export function giftLink(slug: string) {
 +  return location.origin + '/#/gift/' + encodeURIComponent(slug);
 +}
+--- a/src/components/popups/sellStarGift.tsx
++++ b/src/components/popups/sellStarGift.tsx
+@@ -67,7 +67,7 @@
+       }
+ 
+       const value = +sellAmount$;
+-      const min = appConfig.stars_stargift_resale_amount_min;
++      const min = Math.max(appConfig.stars_stargift_resale_amount_min || 1, Number(floorPrice) || 0);
+       const max = appConfig.stars_stargift_resale_amount_max;
+ 
+       if(value < min) {

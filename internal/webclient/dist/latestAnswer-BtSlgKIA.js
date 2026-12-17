@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{bl as e}from"./index-Cg6okA2T.js";function t(t){let n=e();return{report(e){n.clean(),t(e)},invalidate(){n.clean()},take(e){let r=n.get();return e.then(e=>{r()&&t(e)})}}}export{t};

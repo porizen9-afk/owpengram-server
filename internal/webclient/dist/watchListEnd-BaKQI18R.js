@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{Xu as e,ud as t}from"./index-Cg6okA2T.js";import{X as n}from"./labelControl-DlmrEoeX.js";function r(r){e(()=>{let e=r.root(),i=r.end();if(!e||!i||!r.canLoad())return;let a=n(e=>{e[e.length-1].isIntersecting&&r.loadMore()},{root:e,rootMargin:`0px 0px ${r.margin}px`});a.observe(i),t(()=>a.disconnect())})}export{r as t};
