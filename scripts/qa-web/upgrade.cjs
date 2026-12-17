@@ -33,4 +33,28 @@ module.exports = async function checkUpgrade({ browser, readDelivery, db, give, 
     "WHERE u.owner_peer_type='user' AND u.owner_peer_id=$1", [owner]);
   assert.deepEqual(rows.map(row => [row.slug, Number(row.balance)]), [['can-2', 600]]);
   console.log('Gift balance 1000 → 600 verified in Web and PostgreSQL, one new collectible');
+
+  await popup.getByText(/^sell$/i).last().click();
+  const amount = popup.locator('input.input-field-input:visible');
+  await amount.waitFor();
+  // WebK pre-fills the floor price when a previous listing exists.
+  await amount.fill('');
+  await until('seller share', async () => /100\s*%/.test(await popup.innerText()), 8000);
+  await amount.fill('250');
+  await until('seller proceeds', async () => {
+    const offer = (await popup.innerText()).replace(/\s+/g, ' ');
+    assert.doesNotMatch(offer, /NaN|undefined/);
+    return offer.includes('250 Stars') && offer.includes('$2.50');
+  }, 10000);
+  await popup.getByText(/^list for sale$/i).last().click();
+  await until('private fixture listing', async () => {
+    const result = await db.query(
+      'SELECT currency,amount FROM star_gift_listings WHERE seller_peer_id=$1', [owner]);
+    return result.rows.length === 1 && result.rows[0].currency === 'XTR' && Number(result.rows[0].amount) === 250;
+  }, 10000);
+  const price = popup.locator('.popup-star-gift-info-change-price');
+  await price.waitFor();
+  const [a, b] = await Promise.all([price.boundingBox(), balance.boundingBox()]);
+  assert.ok(a && b && (a.y >= b.y + b.height || a.x + a.width <= b.x), 'listing covers balance');
+  console.log('Gift price, seller share and 250 Stars listing verified');
 };

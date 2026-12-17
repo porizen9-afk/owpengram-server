@@ -17,8 +17,8 @@ func TestAppConfigPremiumKeys(t *testing.T) {
 	if err != nil || notModified {
 		t.Fatalf("GetAppConfig = notModified %v err %v", notModified, err)
 	}
-	if cfg.Hash != defaultAppConfigHash || cfg.Hash < 10 {
-		t.Fatalf("hash = %d, want defaultAppConfigHash(≥10)", cfg.Hash)
+	if cfg.Hash != defaultAppConfigHash || cfg.Hash < 31 {
+		t.Fatalf("hash = %d, want defaultAppConfigHash(≥31)", cfg.Hash)
 	}
 	oldCfg, oldNotModified, err := (*Service)(nil).GetAppConfig(context.Background(), 0, defaultAppConfigHash-1)
 	if err != nil || oldNotModified || oldCfg.Hash != defaultAppConfigHash {
@@ -57,6 +57,13 @@ func TestAppConfigPremiumKeys(t *testing.T) {
 		t.Fatalf("fragment_prefixes = %#v, want [\"888\"]", decoded["fragment_prefixes"])
 	}
 	wantNumbers := map[string]float64{
+		"stars_stargift_resale_commission_permille": 1000,
+		"stars_stargift_resale_amount_min":          1,
+		"stars_stargift_resale_amount_max":          2147483647,
+		"stars_usd_sell_rate_x1000":                 1000,
+		"ton_stargift_resale_commission_permille":   1000,
+		"ton_stargift_resale_amount_min":            1,
+		"ton_stargift_resale_amount_max":            10000000000000,
 		"giveaway_boosts_per_premium":               4,
 		"giveaway_countries_max":                    10,
 		"giveaway_add_peers_max":                    10,

@@ -138,53 +138,6 @@
      </PopupElement>
    ));
  }
---- a/src/components/popups/starGiftInfo.tsx
-+++ b/src/components/popups/starGiftInfo.tsx
-@@ -1,3 +1,4 @@
-+import GiftStarsBalance from '@components/stargifts/giftStarsBalance';
- import {createMemo, createSignal, Index, JSX, Match, onMount, Show, Switch, untrack, useContext} from 'solid-js';
- import PopupElement, {createPopup, PopupContext} from './indexTsx';
- import {Peer, PaymentsUniqueStarGiftValueInfo, StarGift, StarGiftAttribute, StarGiftAttributeRarity} from '@layer';
-@@ -734,7 +735,12 @@
-           rows.push([
-             'StarGiftValue',
-             <>
--              <span dir="ltr">~{paymentsWrapCurrencyAmount(props.value.value, props.value.currency)}</span>
-+              <span dir="ltr">
-+                {+props.value.initial_sale_stars > 0 && (
-+                  <><StarsStar /> {numberThousandSplitter(props.value.initial_sale_stars)} · </>
-+                )}
-+                ≈{paymentsWrapCurrencyAmount(props.value.value, props.value.currency)}
-+              </span>
-               <TableButton
-                 text="StarGiftValueLearnMore"
-                 onClick={() => {
-@@ -790,7 +796,7 @@
-         }
-       }
- 
--      const canConvert = saved?.convert_stars &&
-+      const canConvert = +saved?.convert_stars > 0 &&
-         isIncoming &&
-         !isConverted &&
-         (getServerTime() - (date.getTime() / 1000 | 0)) < useAppState()[0].appConfig.stargifts_convert_period_max;
-@@ -1155,7 +1161,7 @@
-                 {starsValue}
-               </div>
-             )}
--            {isIncoming && !isConverted && (
-+            {isIncoming && !isConverted && +saved?.convert_stars > 0 && (
-               <MediaHeader.Subtitle>
-                 {i18n('StarGiftReceivedSubtitle', [saved.convert_stars])}
-                 {' '}
-@@ -1272,6 +1278,7 @@
- 
-     return (
-       <>
-+        <GiftStarsBalance floating backdrop={gift._ === 'starGiftUnique'} menu={gift._ === 'starGiftUnique'} />
-         <PopupElement.Body>{content}</PopupElement.Body>
-         <PopupElement.Footer>
-           <PopupElement.FooterButton
 --- a/src/components/popups/starGiftUpgrade.tsx
 +++ b/src/components/popups/starGiftUpgrade.tsx
 @@ -1,3 +1,4 @@
@@ -1064,3 +1017,170 @@
    }
  });
  
+--- a/src/components/popups/starGiftInfo.tsx
++++ b/src/components/popups/starGiftInfo.tsx
+@@ -1,3 +1,5 @@
++import {giftLink} from '@components/stargifts/giftLink';
++import GiftStarsBalance from '@components/stargifts/giftStarsBalance';
+ import {createMemo, createSignal, Index, JSX, Match, onMount, Show, Switch, untrack, useContext} from 'solid-js';
+ import PopupElement, {createPopup, PopupContext} from './indexTsx';
+ import {Peer, PaymentsUniqueStarGiftValueInfo, StarGift, StarGiftAttribute, StarGiftAttributeRarity} from '@layer';
+@@ -734,7 +736,12 @@
+           rows.push([
+             'StarGiftValue',
+             <>
+-              <span dir="ltr">~{paymentsWrapCurrencyAmount(props.value.value, props.value.currency)}</span>
++              <span dir="ltr">
++                {+props.value.initial_sale_stars > 0 && (
++                  <><StarsStar /> {numberThousandSplitter(props.value.initial_sale_stars)} · </>
++                )}
++                ≈{paymentsWrapCurrencyAmount(props.value.value, props.value.currency)}
++              </span>
+               <TableButton
+                 text="StarGiftValueLearnMore"
+                 onClick={() => {
+@@ -790,7 +797,7 @@
+         }
+       }
+ 
+-      const canConvert = saved?.convert_stars &&
++      const canConvert = +saved?.convert_stars > 0 &&
+         isIncoming &&
+         !isConverted &&
+         (getServerTime() - (date.getTime() / 1000 | 0)) < useAppState()[0].appConfig.stargifts_convert_period_max;
+@@ -930,7 +937,7 @@
+     const handleShare = () => {
+       const managers = bindManagersToSession(rootScope.managers);
+       showSharingPicker2Popup().then(({peerId, threadId, monoforumThreadId}) => {
+-        managers.appMessagesManager.sendText({peerId, threadId, replyToMonoforumPeerId: monoforumThreadId, text: 'https://t.me/nft/' + (gift as StarGift.starGiftUnique).slug});
++        managers.appMessagesManager.sendText({peerId, threadId, replyToMonoforumPeerId: monoforumThreadId, text: giftLink((gift as StarGift.starGiftUnique).slug)});
+         hotReloadGuard.appImManager.setInnerPeer({peerId, threadId, monoforumThreadId});
+         context.hide();
+       });
+@@ -1064,13 +1071,7 @@
+               confetti={confetti}
+             />
+           )}
+-          {isListed() && (
+-            <button class="popup-star-gift-info-change-price" onClick={() => handleSell(true)}>
+-              {resellOnlyTon() ?
+-                paymentsWrapCurrencyAmount(resellPriceTon(), TON_CURRENCY) :
+-                paymentsWrapCurrencyAmount(resellPriceStars(), STARS_CURRENCY)}
+-            </button>
+-          )}
++          <GiftStarsBalance floating backdrop={gift._ === 'starGiftUnique'} menu={gift._ === 'starGiftUnique'} />
+           <ButtonIconTsx
+             class="popup-star-gift-info-close"
+             icon="close"
+@@ -1129,7 +1130,7 @@
+                   icon: 'link',
+                   text: 'CopyLink',
+                   onClick: () => {
+-                    copyTextToClipboard('https://t.me/nft/' + gift.slug);
++                    copyTextToClipboard(giftLink(gift.slug));
+                     toastNew({langPackKey: 'LinkCopied'});
+                   }
+                 }
+@@ -1143,6 +1144,13 @@
+               gift.title
+             }
+           </MediaHeader.Title>
++          {isListed() && (
++            <button class="popup-star-gift-info-change-price" onClick={() => handleSell(true)}>
++              {resellOnlyTon() ?
++                paymentsWrapCurrencyAmount(resellPriceTon(), TON_CURRENCY) :
++                paymentsWrapCurrencyAmount(resellPriceStars(), STARS_CURRENCY)}
++            </button>
++          )}
+ 
+           <Show when={gift._ ==='starGift'}>
+             {isUnavailable ? (
+@@ -1155,7 +1163,7 @@
+                 {starsValue}
+               </div>
+             )}
+-            {isIncoming && !isConverted && (
++            {isIncoming && !isConverted && +saved?.convert_stars > 0 && (
+               <MediaHeader.Subtitle>
+                 {i18n('StarGiftReceivedSubtitle', [saved.convert_stars])}
+                 {' '}
+--- a/src/components/stargifts/stargiftsGrid.tsx
++++ b/src/components/stargifts/stargiftsGrid.tsx
+@@ -1,3 +1,4 @@
++import {giftLink} from '@components/stargifts/giftLink';
+ import {createMemo, For, onCleanup, onMount} from 'solid-js';
+ import {MyStarGift} from '@appManagers/appGiftsManager';
+ import {StarsStar} from '@components/stars/starsAmount';
+@@ -70,7 +71,7 @@
+           onClick: () => {
+             const managers = bindManagersToSession(rootScope.managers);
+             showSharingPicker2Popup().then(({peerId, threadId, monoforumThreadId}) => {
+-              managers.appMessagesManager.sendText({peerId, threadId, replyToMonoforumPeerId: monoforumThreadId, text: 'https://t.me/nft/' + (raw as StarGift.starGiftUnique).slug});
++              managers.appMessagesManager.sendText({peerId, threadId, replyToMonoforumPeerId: monoforumThreadId, text: giftLink((raw as StarGift.starGiftUnique).slug)});
+               hotReloadGuard.appImManager.setInnerPeer({peerId, threadId, monoforumThreadId});
+             });
+           }
+@@ -85,7 +86,7 @@
+           text: 'CopyLink',
+           verify: () => raw._ === 'starGiftUnique',
+           onClick: () => {
+-            copyTextToClipboard('https://t.me/nft/' + (raw as StarGift.starGiftUnique).slug);
++            copyTextToClipboard(giftLink((raw as StarGift.starGiftUnique).slug));
+             toastNew({langPackKey: 'LinkCopied'});
+           }
+         },
+--- a/src/scss/partials/popups/_starGiftInfo.scss
++++ b/src/scss/partials/popups/_starGiftInfo.scss
+@@ -103,9 +103,9 @@
+ }
+ 
+ .popup-star-gift-info-change-price {
+-  position: absolute;
+-  top: 0.8125rem;
+-  inset-inline-end: 3.625rem;
++  position: relative;
++  align-self: center;
++  flex-shrink: 0;
+   z-index: 1;
+   color: #fff;
+   background-color: rgba(255, 255, 255, .1);
+--- a/src/lib/appImManager.ts
++++ b/src/lib/appImManager.ts
+@@ -1984,6 +1984,17 @@
+       return;
+     }
+ 
++    // Shared collectibles belong to this server and are resolved by slug.
++    const gift = /^#\/gift\/([a-z0-9_-]{1,128})$/i.exec(splitted[0]);
++    if(gift) {
++      appNavigationController.replaceState();
++      internalLinkProcessor.processInternalLink({
++        _: INTERNAL_LINK_TYPE.UNIQUE_STAR_GIFT,
++        slug: gift[1]
++      }).catch(noop);
++      return;
++    }
++
+     if(params.tgaddr) {
+       appNavigationController.replaceState();
+       this.openUrl(params.tgaddr);
+--- a/src/components/stargifts/stargiftPriceInputField.tsx
++++ b/src/components/stargifts/stargiftPriceInputField.tsx
+@@ -65,6 +65,10 @@
+   createEffect(on(() => [props.ton, props.value], ([ton, valueStr]) => {
+     if(ton) {
+       const float = Number(valueStr);
++      if(!appConfig.ton_usd_rate) {
++        inputRef.setApproxText('');
++        return;
++      }
+       const usd = appConfig.ton_usd_rate * float;
+       inputRef.setApproxText(`≈${paymentsWrapCurrencyAmount(usd * 100, 'USD')}`);
+       return;
+--- /dev/null
++++ b/src/components/stargifts/giftLink.ts
+@@ -0,0 +1,4 @@
++// Share the public origin only. Query parameters may contain session data.
++export function giftLink(slug: string) {
++  return location.origin + '/#/gift/' + encodeURIComponent(slug);
++}

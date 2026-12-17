@@ -28,3 +28,20 @@ module.exports = async function device(browser, receiveCode, register = false, r
   }
   return page;
 };
+
+// WebK 691 mounts its ProseMirror editor during the chat transition. Target
+// that editor, wait for the full draft and observe the outgoing message once.
+// Sending Enter on the page can instead select a bot command suggestion.
+module.exports.sendText = async (page, message) => {
+  const box = page.locator('.input-message-input[contenteditable=true]:visible').last();
+  await box.waitFor();
+  await box.click();
+  await box.press('Control+a');
+  await box.pressSequentially(message, { delay: 50 });
+  await page.waitForFunction(text => Array.from(document.querySelectorAll('.input-message-input'))
+    .some(node => node.offsetWidth && node.textContent.trim() === text), message, { timeout: 10000 });
+  const button = page.locator('.btn-send.send:visible, .btn-send.is-send:visible, button[aria-label="Send"]:visible').last();
+  if (await button.isVisible()) await button.click();
+  else await box.press('Enter');
+  await page.locator('.bubble.is-out').filter({ hasText: message }).last().waitFor({ timeout: 20000 });
+};

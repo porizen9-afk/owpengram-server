@@ -158,10 +158,8 @@ async function run() {
     assert.ok(picture.photo?.length > 0);
     await openChat(first);
     step = 'start bot from first device';
-    const start = first.locator('[contenteditable=true]:visible').last();
-    await start.click();
-    await first.keyboard.type('/start');
-    await first.keyboard.press('Enter');
+    await device.sendText(first, '/start');
+    step = 'bot delivery of the outgoing start command';
     const started = await until(step, async () => (await bot.call('getUpdates', { timeout: 1 }))
       .find(u => u.message?.text === '/start'));
     step = 'callback round trip';
@@ -180,10 +178,7 @@ async function run() {
     await openChat(second);
     step = 'cross-device sync';
     const message = 'Synced ' + randomUUID().slice(-9);
-    const composer = second.locator('[contenteditable=true]:visible').last();
-    await composer.click();
-    await second.keyboard.type(message);
-    await second.keyboard.press('Enter');
+    await device.sendText(second, message);
     await first.getByText(message, { exact: false }).last().waitFor();
     await until('polling', async () => (await bot.call('getUpdates', {
       offset: callback.update_id + 1, timeout: 1

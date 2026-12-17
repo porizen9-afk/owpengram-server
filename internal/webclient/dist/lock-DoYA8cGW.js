@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{Au as e,Cu as t,Eu as n,Jp as r,Su as i,bu as a,du as o,hu as s,qp as c,vu as l,xu as u}from"./index-C-kOc0-L.js";function d(n){return e(o,`exclusive`,()=>(t(),n()))}async function f(e,t,o,d){if(typeof navigator>`u`||!navigator.locks||!t)return!1;try{return!!await n(()=>{if(!u(e,t,d)||i())return!1;let n=l(e);return r(n,o)?a(d)?!0:(c(n),!1):(s([e]),!1)})}catch{return!1}}export{d as n,f as t};

@@ -22,10 +22,7 @@ async function sync() {
     await page.getByText('Reply received', { exact: false }).last().waitFor();
     stage = 'Web to Android';
     const id = randomUUID().slice(0, 8);
-    const composer = page.locator('[contenteditable=true]:visible').last();
-    await composer.click();
-    await page.keyboard.type('FromWeb' + id);
-    await page.keyboard.press('Enter');
+    await device.sendText(page, 'FromWeb' + id);
     // Keep the browser open to observe the answer on this same connection.
     await promisify(execFile)('python3', [path.join(__dirname, '../qa-android/sync.py'), id],
       { timeout: 125000 });
