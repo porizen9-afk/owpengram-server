@@ -71,8 +71,10 @@ func (r *Router) tgMessagesDialogs(ctx context.Context, viewerUserID int64, list
 	out := tgMessagesDialogs(viewerUserID, list)
 	switch v := out.(type) {
 	case *tg.MessagesDialogs:
+		r.applyGiftUpgrades(ctx, viewerUserID, v.Messages)
 		r.applyPeerReadModels(ctx, viewerUserID, v.Users, v.Chats)
 	case *tg.MessagesDialogsSlice:
+		r.applyGiftUpgrades(ctx, viewerUserID, v.Messages)
 		r.applyPeerReadModels(ctx, viewerUserID, v.Users, v.Chats)
 	}
 	return out
@@ -81,6 +83,7 @@ func (r *Router) tgMessagesDialogs(ctx context.Context, viewerUserID int64, list
 func (r *Router) tgPeerDialogs(ctx context.Context, viewerUserID int64, list domain.DialogList, st domain.UpdateState) *tg.MessagesPeerDialogs {
 	list = r.withDialogNotifySettings(ctx, viewerUserID, list)
 	out := tgPeerDialogs(viewerUserID, list, st)
+	r.applyGiftUpgrades(ctx, viewerUserID, out.Messages)
 	r.applyPeerReadModels(ctx, viewerUserID, out.Users, out.Chats)
 	return out
 }
@@ -190,8 +193,10 @@ func (r *Router) tgGlobalSearchMessages(ctx context.Context, viewerUserID int64,
 func (r *Router) applyPeerReadModelsToMessages(ctx context.Context, viewerUserID int64, out tg.MessagesMessagesClass) {
 	switch v := out.(type) {
 	case *tg.MessagesMessages:
+		r.applyGiftUpgrades(ctx, viewerUserID, v.Messages)
 		r.applyPeerReadModels(ctx, viewerUserID, v.Users, v.Chats)
 	case *tg.MessagesMessagesSlice:
+		r.applyGiftUpgrades(ctx, viewerUserID, v.Messages)
 		r.applyPeerReadModels(ctx, viewerUserID, v.Users, v.Chats)
 	case *tg.MessagesChannelMessages:
 		r.applyPeerReadModels(ctx, viewerUserID, v.Users, v.Chats)

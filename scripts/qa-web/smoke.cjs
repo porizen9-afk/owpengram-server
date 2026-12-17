@@ -195,7 +195,7 @@ async function run() {
     assert.equal(Number(row.balance), 1000);
     console.log('Two devices, one grant, document, callback, polling and sync OK');
     step = 'authorized gift pack import and collectible grant';
-    await require('./gifts.cjs')(db, owner, adminKey);
+    const give = await require('./gifts.cjs')(db, owner, adminKey);
     step = 'gift cards and profile controls on second device';
     await second.getByText('RuiGram', { exact: true }).first().click();
     for (const label of ['Original Green', 'Toxic Green', 'Bolt', 'You can add this gift to your profile.']) {
@@ -214,6 +214,8 @@ async function run() {
     console.log('Collectible details, ordinary gift card and profile visibility verified in Web');
     step = 'selective session revocation';
     await require('./sessions.cjs')(db, owner, adminKey, first, second, bot);
+    step = 'gift upgrade on a separate account';
+    await require('./upgrade.cjs')({ browser, readDelivery, db, give, until });
   } finally {
     if (auth?.pid && auth.exitCode === null && !auth.signalCode) {
       const stopped = once(auth, 'exit');

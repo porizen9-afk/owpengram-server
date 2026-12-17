@@ -1,21 +1,21 @@
-# RuiGram · 16 декабря 2026
+# RuiGram · 17 декабря 2026
 
 Общая ветка работы в трёх репозиториях — `ruigram/continuation`. Основные ветки не менялись. Здесь ведётся общий журнал.
 
 ## Текущее состояние
 
-Закрытая тестовая версия. Код сервера и админки в a0656c88, Android в ca8c05d0, нативный Windows RC24 в dd8cb8f9a, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
+Закрытая тестовая версия. Код сервера и админки в a0656c88, Android в ca8c05d0, нативный Windows RC26 в 87a9a5b08, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
 
 | Компонент | Сборка и результаты |
 |---|---|
 | Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732116696) · [проверка подписи и манифеста](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49240229281/artifacts/16732431615). com.ruigram.messenger 13.2.1, подписи v1 и v2. Временный ключ отличается от подписи предыдущей сборки. [Заставка](docs/screenshots/android-15-splash.png) · [Приветствие](docs/screenshots/android-15-welcome.png) · [Переписка](docs/screenshots/android-15-sync.png) · [Файл и фото](docs/screenshots/android-15-media.png) · [Полный отчёт](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49314365992/artifacts/16768775507) |
-| Windows x64 | [Установщик, переносная версия и EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49327704786/artifacts/16786159590) · [нативный бинарный файл с лицензиями](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49327704786/artifacts/16789128264). [Проверены установка, запуск и удаление RC24](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49812632725). Логотип исправлен. Под ним старая подпись про Telegram. |
+| Windows x64 | [Установщик, переносная версия и EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49880955219/artifacts/17050545236) · [нативный бинарный файл с лицензиями](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49880955219/artifacts/17049571173). [Проверены установка, запуск и удаление RC26](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50014304115). [Приветствие RuiGram](docs/screenshots/windows-rc26.png). |
 | Windows Web Desktop | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. |
 | Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765201020) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765840322). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
 | Web | [Ресурсы и обработчик](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765195853). Версия на сервере проверена с двумя сеансами Chromium. |
 | Проверки | [Серверное задание в GitHub Actions](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/job/151727213347) успешно завершено. Локально 85 пакетов Go с тестами, отдельно 497 тестов PostgreSQL. |
 
-Для скачивания артефактов обычно требуется вход в GitHub. По метаданным текущий срок хранения заканчивается 13–14 марта 2027 г. Убедитесь в совпадении контрольных сумм. SHA-256 файла RuiGram-Android.apk внутри архива — `9e1513a44a2bb4c158b9df93af8c9bd6a84a567ea45c54122de1aafc53aa8a92`.
+Для скачивания артефактов обычно требуется вход в GitHub. По метаданным текущий срок хранения заканчивается 13–16 марта 2027 г. Убедитесь в совпадении контрольных сумм. SHA-256 файла RuiGram-Android.apk внутри архива — `9e1513a44a2bb4c158b9df93af8c9bd6a84a567ea45c54122de1aafc53aa8a92`.
 
 [Установка](docs/ruigram-deploy.ru.md) · [Bot API](sdk/README.md) · [Следующие шаги](#как-продолжать-работу)
 
@@ -26,8 +26,8 @@
 
 ```text
 37c247c69c91f6c7412d44451230125d194f8112610336ac5ae94eb688abeae8  RuiGram-Android-test-1.zip
-1d3c4e1cc40b8cdef564e8989cb9be8243d60e026919932e8fb6131ce85a7ed8  RuiGram-Windows-x64-rc-24.zip
-fd5af12e75b2819a0a4a0cd382cb7bc22592142ccc3f7c5fc94f9932727ca08f  RuiGram-Windows-native-24.zip
+9fb6d7b40f3de20125eccd60856d1bfbbbbd237be717f5f148cc5012c8f3e5e9  RuiGram-Windows-x64-rc-26.zip
+29405a41cc8ade76b84a25933ff6837c8964eed285dfb58ad34b5745e6d5c9cf  RuiGram-Windows-native-26.zip
 b780636597b5548b987015bd10a88f119c7a07c8a9e4779b16dda76bf67f9e77  RuiGram-WebDesktop-Windows-x64.zip
 7b15d62c094180b450233406cbb01f7fea26a313a0970652c5d9b52cd0e1214b  RuiGram-Web.zip
 7a8aaf831843c40fb8d07e0312b2a3e0f14f0e6d24a634b1280a2f40c5d63698  RuiGram-server-linux.zip
@@ -235,14 +235,25 @@ RuiGram Auth выдаёт внутренний номер в личном чат
 ## 16 декабря · Улучшение Astral Shard
 
 - [Запись с экрана, 14 секунд](https://raw.githubusercontent.com/porizen9-afk/owpengram-server/ruigram/continuation/docs/videos/astral-shard.mp4) · [Снимки и сборка пакета](gift-packs/README.md#как-улучшить-подарок). Расширенный пакет на 140 позиций прошёл полную загрузку и импорт в чистую PostgreSQL. В нём 155 моделей, 676 узоров и 180 фонов для Astral Shard, Plush Pepe и Durov’s Cap. Дополнительный источник с палитрами и TGS узоров — [@GiftChanges](https://api.changes.tg/). Оригинальные файлы по отдельности проверяются по SHA-256. Другие 137 позиций этого набора пока базовые.
-- В первом прогоне браузер отобразил 153 позиции и передал Astral Shard другому пользователю за 500 Stars. Во втором прогоне отдельно выданный через API Astral Shard улучшен в русской версии Web. Появился astral-shard-1, баланс в PostgreSQL изменился с 1000 до 975. На экране видны Galactite, Orange и Fenrir. В «Подробнее» нет обещания выплат. Полученный H.264 проверен ffprobe и просмотром кадров.
+- В первом прогоне браузер отобразил 153 позиции и передал Astral Shard другому пользователю за 500 Stars. Во втором прогоне отдельно выданный через API Astral Shard улучшен в русской версии Web. Появился astral-shard-1, баланс в PostgreSQL изменился с 1000 до 975. В первой записи были Galactite, Orange и Fenrir. В «Подробнее» нет обещания выплат. Полученный H.264 проверен ffprobe и просмотром кадров.
 - [Windows RC25](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49813655370) завершилась с ошибкой. GitHub сообщил о потере связи с машиной, журнал job вернул 404. В 87a9a5b08 число проектов MSBuild ограничено одним, сохранены две попытки компиляции. [RC26](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49880955219) запущена.
-- Проверить порядок аргументов русской строки про получение подарка. Завершить обновление существующего каталога без удаления подарков.
+
+### Баланс и обновление каталога
+
+- Проверены [StaticGram Android 7cef05f](https://github.com/serrov3061/Static-Android/blob/7cef05f8f60ab21fcd0b71f6ce296a7f817345dc/TMessagesProj/src/main/java/org/telegram/ui/Stars/StarsIntroActivity.java#L931), [окно подарков](https://github.com/serrov3061/Static-Android/blob/7cef05f8f60ab21fcd0b71f6ce296a7f817345dc/TMessagesProj/src/main/java/org/telegram/ui/Gifts/GiftSheet.java#L239), [Telegram Android 4a0740d](https://github.com/DrKLO/Telegram/blob/4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7/TMessagesProj/src/main/java/org/telegram/ui/Gifts/GiftSheet.java#L773) и Static Desktop 49272360. В WebK уже есть общий CurrencyBalance. Две строки с локализованным заголовком и иконкой Stars соответствуют StaticGram. Не добавлять внешний кошелёк.
+- В первом локальном тесте Web остаток во время улучшения сменился с 1000 на 975. В русской строке о подарке исправлен порядок цены и отправителя. Указание источника перенесено в подробности оценки и сохранено в документации.
+- Для администратора добавлен отдельный режим привязки моделей к существующему подарку. Тест на PostgreSQL вернул would_attach, attached и skipped. Обнаружен старый снимок флага улучшения в чате. Исправлена выдача истории адресату с одной пакетной проверкой доступности. Тесты интеграции Web и фильтров RPC прошли локально. Проверить реальный клик на ранее выданном экземпляре.
+
+## 17 декабря · Клиенты и баланс
+
+- Проверены GitHub и исходники WebK и OwpenGram. Обновлён весь встроенный Web с 685 до 691. [Сборка](web-ui/README.md) из чистых архивов с проверкой SHA-256 прошла. Протокол, ключи сервера и вход остались совместимыми с RuiGram. В Web сведения об источниках перенесены в «Настройки → О RuiGram». Баланс открывает историю. На карточке остаются цена в Stars и справочная оценка.
+- Пройден сценарий в Chromium с PostgreSQL и двумя сеансами. Регистрация, 1000 Stars один раз, подписанная доставка через локальный стенд, синхронизация, документ, бот, два вида подарков, видимость профиля и выборочный отзыв сессии проверены. Отдельный получатель улучшил Energy Can. На экране и в базе осталось 600 из 1000 Stars. Исправлен адрес локальной БД для тестов админки, повторная проверка прошла.
+- Windows RC26 прошла установку, обычный и переносной запуск и удаление. В [следующей сборке Windows](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015320885) и [Android](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015632553) задействованы штатные компоненты баланса Qt и Android. На Android обновлён раздел «О RuiGram» в обеих версиях настроек. Состояние новых сборок нужно сверять с Actions.
 
 ## Как продолжать работу
 
 1. Сверить состояние трёх веток ruigram/continuation, git status и последние Actions. Если в среде есть локальные изменения, сохранить их. Старые результаты ниже по истории журнала относятся к указанным там коммитам. [Команды для тестов](docs/ruigram-integration.md#как-продолжить-проверку) и [установка VPS](docs/ruigram-deploy.ru.md) описаны отдельно.
-2. Проверить [сборку RC26 87a9a5b08](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49880955219). После успеха указать её номер и имя пакета в .github/workflows/ruigram-install-check.yml, проверить установщик и снимок экрана, затем обновить таблицу и SHA-256. При ошибке сборки искать первый сбой компилятора в соответствующем job, для большого лога использовать ruigram-diagnostics.yml.
+2. Проверить новые Actions Windows и Android, запустить проверку установки RC27 и проверку Android 15 с новой поставкой VPS. Обновить таблицу и SHA-256 после проверки.
 3. На отдельном стенде с согласованным адресом, HTTPS и серверными секретами настроить оператора и реальную доставку RuiGram Auth. Публичный сервер в этой проверке не развёртывался. Сначала проверить два тестовых аккаунта, повторный вход, отзыв сессии, попытку назначения занятого номера и восстановление SQLite с PostgreSQL из одной копии. Не путать токен Telegram-бота с токенами RuiFather.
 4. На физических устройствах проверить маршрутизацию, уведомления, разрешения, аватары, отправку голосового, кружка, файлов и фото, камеры и темы. Пройти клиентский цикл покупки, улучшения, переноса, отображения и перепродажи подарков между двумя аккаунтами. Проверить Mini Apps и HTTPS webhook во внешней среде. Не считать наличие кода доказательством работы каждого клиента.
 5. Перед выпуском провести проверку прав на распространение, подписей сборок, обновлений и изоляции административного API. Зафиксировать результаты и новые ссылки в этом файле. Не коммитить пароли, БД, ключи подписи, коды и реальные сессии.

@@ -149,7 +149,17 @@ function GiftDetail({ pack, gift, siblings, onSelect, onBack, onImported }: {
             </div>
           ) : <p className="gift-pack-desc">{"No modifiers: a plain gift anyone can buy."}</p>}
           {upgrade && <div className="gift-detail-upgrade">{`Upgrade for ⭐ ${upgrade.stars} · supply ${upgrade.supply.toLocaleString()}`}</div>}
-          <div className="gift-detail-import"><ImportGiftButton pack={pack} gift={gift} onDone={onImported} /></div>
+          <div className="gift-detail-import">
+            <ImportGiftButton pack={pack} gift={gift} onDone={onImported} />
+            {upgrade && <ActionButton
+              compact
+              label="Enable upgrades on existing gift"
+              icon={<Sparkles size={14} />}
+              path="/api/actions/import-gift-pack"
+              payload={() => ({ pack_id: pack.id, titles: [gift.title], attach_upgrade: true })}
+              onDone={onImported}
+            />}
+          </div>
         </div>
       </div>
       {upgrade ? <>

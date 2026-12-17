@@ -191,6 +191,7 @@ func (s *Service) DeleteGiftPack(ctx context.Context, req DeleteGiftPackRequest)
 // ImportGiftPackRequest imports from a pack already on the shelf. Titles
 // restricts the import to those gifts; empty imports the whole pack.
 type ImportGiftPackRequest struct {
+	AttachUpgrade bool `json:"attach_upgrade,omitempty"`
 	CommandMeta
 	PackID string   `json:"pack_id"`
 	Titles []string `json:"titles,omitempty"`
@@ -219,6 +220,16 @@ func (s *Service) ImportGiftPack(ctx context.Context, req ImportGiftPackRequest)
 		return CommandResult{}, domain.ErrGiftPackNotFound
 	}
 	return s.runCommand(ctx, req.CommandMeta, ActionImportGiftPack, 0, domain.Peer{}, req, func() (CommandResult, error) {
+		if req.AttachUpgrade {
+			if len(req.Titles) != 1 {
+				return CommandResult{}, fmt.Errorf("select exactly one gift to enable upgrades")
+			}
+			out, err := giftpack.AttachUpgrade(ctx, s.starGifts, manifest, assets, req.Titles[0], req.Actor, req.CommandID, req.DryRun)
+			if err != nil {
+				return CommandResult{}, err
+			}
+			return CommandResult{Message: "collectible pool: " + out.Status, Details: map[string]any{"pack_id": req.PackID, "gifts": []giftpack.GiftImportOutcome{out}}}, nil
+		}
 		result, err := giftpack.Import(ctx, s.starGifts, manifest, assets, giftpack.ImportOptions{
 			DryRun: req.DryRun, Now: s.now, Only: req.Titles,
 		})

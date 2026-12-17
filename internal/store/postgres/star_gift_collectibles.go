@@ -51,12 +51,17 @@ func (s *StarGiftStore) PublishCollectibleRevision(ctx context.Context, write do
 	}
 	var result domain.StarGiftCollectibleRevision
 	err := withTx(ctx, s.db, "publish collectible star gift revision", func(tx pgx.Tx) error {
-		var ignored int64
-		if err := tx.QueryRow(ctx, `SELECT gift_id FROM star_gift_catalog WHERE gift_id=$1 FOR UPDATE`, write.GiftID).Scan(&ignored); err != nil {
+		var baseRevision int64
+		var canAttach bool
+		if err := tx.QueryRow(ctx, `SELECT active_revision_id, enabled AND collectible_revision_id IS NULL
+FROM star_gift_catalog WHERE gift_id=$1 FOR UPDATE`, write.GiftID).Scan(&baseRevision, &canAttach); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return domain.ErrStarGiftNotFound
 			}
 			return fmt.Errorf("lock collectible catalog gift: %w", err)
+		}
+		if write.ExpectedBaseRevision != 0 && (!canAttach || write.ExpectedBaseRevision != baseRevision) {
+			return domain.ErrStarGiftCollectibleInvalid
 		}
 		// Serialize publishers of the same prefix so two gifts can't both claim it.
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('star-gift-slug-prefix:' || $1, 0))`, write.SlugPrefix); err != nil {

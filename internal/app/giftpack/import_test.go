@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -344,5 +345,45 @@ func TestImportOnlyReportsUnknownTitles(t *testing.T) {
 	}
 	if status["Basic"] != "created" || status["Gone"] != "not_found" {
 		t.Fatalf("Gifts = %+v, want Basic created and Gone not_found", result.Gifts)
+	}
+}
+
+func TestAttachUpgradeKeepsBaseAndGuardsExistingPool(t *testing.T) {
+	svc, ctx := newTestService(t), context.Background()
+	manifest, assets := fixtureManifest(), fixtureAssets()
+	spec := manifest.Gifts[1]
+	spec.Upgrade = nil
+	result, err := Import(ctx, svc, Manifest{PackName: "basic", Gifts: []GiftSpec{spec}}, assets, ImportOptions{})
+	if err != nil || result.Gifts[0].Status != "created" {
+		t.Fatalf("base: %+v %v", result, err)
+	}
+	id := result.Gifts[0].GiftID
+	before, ok, err := svc.GiftByID(ctx, id)
+	if !ok || err != nil || before.UpgradeStars != 0 {
+		t.Fatal("missing plain gift")
+	}
+	attach := func(dry bool) (GiftImportOutcome, error) {
+		return AttachUpgrade(ctx, svc, manifest, assets, spec.Title, "fixture", "publish-pool", dry)
+	}
+	assets[spec.BaseAnimation] = []byte(strings.Replace(string(testLottie()), `"nm": "t"`, `"nm": "different"`, 1))
+	if _, err := attach(false); err == nil {
+		t.Fatal("unrelated animation accepted")
+	}
+	assets[spec.BaseAnimation] = testLottie()
+	if out, err := attach(true); err != nil || out.Status != "would_attach" {
+		t.Fatalf("preview %+v %v", out, err)
+	}
+	if g, _, _ := svc.GiftByID(ctx, id); g.UpgradeStars != 0 {
+		t.Fatal("preview published the upgrade")
+	}
+	if out, err := attach(false); err != nil || out.Status != "attached" || out.GiftID != id {
+		t.Fatalf("publish %+v %v", out, err)
+	}
+	if out, err := attach(false); err != nil || out.Status != "skipped" {
+		t.Fatalf("repeat %+v %v", out, err)
+	}
+	after, ok, err := svc.GiftByID(ctx, id)
+	if err != nil || !ok || after.RevisionID != before.RevisionID || after.Stars != before.Stars || after.UpgradeStars != manifest.Gifts[1].Upgrade.UpgradeStars {
+		t.Fatalf("unexpected revision after attach: %+v", after)
 	}
 }

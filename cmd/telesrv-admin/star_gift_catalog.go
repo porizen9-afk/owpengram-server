@@ -422,11 +422,12 @@ func (s *server) handleDeleteGiftPackAPI(w http.ResponseWriter, r *http.Request)
 }
 
 type importGiftPackAPIRequest struct {
-	CommandID string   `json:"command_id"`
-	Reason    string   `json:"reason"`
-	Confirm   bool     `json:"confirm"`
-	PackID    string   `json:"pack_id"`
-	Titles    []string `json:"titles,omitempty"`
+	AttachUpgrade bool     `json:"attach_upgrade,omitempty"`
+	CommandID     string   `json:"command_id"`
+	Reason        string   `json:"reason"`
+	Confirm       bool     `json:"confirm"`
+	PackID        string   `json:"pack_id"`
+	Titles        []string `json:"titles,omitempty"`
 }
 
 // handleImportGiftPackAPI publishes gifts from a pack already on the shelf:
@@ -445,9 +446,10 @@ func (s *server) handleImportGiftPackAPI(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	req := admin.ImportGiftPackRequest{
-		CommandMeta: s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "import-gift-pack"),
-		PackID:      body.PackID,
-		Titles:      body.Titles,
+		AttachUpgrade: body.AttachUpgrade,
+		CommandMeta:   s.commandMetaFromAPI(r, body.CommandID, body.Reason, body.Confirm, "import-gift-pack"),
+		PackID:        body.PackID,
+		Titles:        body.Titles,
 	}
 	result, err := s.callAdminAPI(r.Context(), "/v1/gift-packs/import", req)
 	writeCommandResultAPI(w, result, err)

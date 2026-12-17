@@ -190,6 +190,8 @@ type StarGiftCollectibleRevision struct {
 
 // StarGiftCollectibleWrite 是后台创建/发布属性池的协议无关输入。
 type StarGiftCollectibleWrite struct {
+	// If set, publish only when this base revision is still enabled and has no pool.
+	ExpectedBaseRevision int64
 	GiftID               int64
 	UpgradeStars         int64
 	SupplyTotal          int
@@ -1161,18 +1163,18 @@ var (
 	// ErrStarGiftCollectibleSlugTaken: collectible slugs are "<prefix>-<num>"
 	// with num counted per gift, so two gifts sharing a prefix would mint the
 	// same slug and every upgrade after the first would fail.
-	ErrStarGiftCollectibleSlugTaken        = errors.New("stargift: collectible slug prefix is already used by another gift")
-	ErrStarGiftCollectionNotFound          = errors.New("stargift: collection not found")
-	ErrStarGiftCollectionsFull             = errors.New("stargift: collections full")
-	ErrStarGiftUnavailable                 = errors.New("stargift: unavailable")
-	ErrStarGiftOwnerInvalid                = errors.New("stargift: owner invalid")
-	ErrStarGiftTransferUnavailable         = errors.New("stargift: transfer unavailable")
-	ErrStarGiftResaleUnavailable           = errors.New("stargift: resale unavailable")
-	ErrStarGiftOfferInvalid                = errors.New("stargift: offer invalid")
-	ErrStarGiftOfferExpired                = errors.New("stargift: offer expired")
+	ErrStarGiftCollectibleSlugTaken = errors.New("stargift: collectible slug prefix is already used by another gift")
+	ErrStarGiftCollectionNotFound   = errors.New("stargift: collection not found")
+	ErrStarGiftCollectionsFull      = errors.New("stargift: collections full")
+	ErrStarGiftUnavailable          = errors.New("stargift: unavailable")
+	ErrStarGiftOwnerInvalid         = errors.New("stargift: owner invalid")
+	ErrStarGiftTransferUnavailable  = errors.New("stargift: transfer unavailable")
+	ErrStarGiftResaleUnavailable    = errors.New("stargift: resale unavailable")
+	ErrStarGiftOfferInvalid         = errors.New("stargift: offer invalid")
+	ErrStarGiftOfferExpired         = errors.New("stargift: offer expired")
 	// ErrStarGiftRecipientUnavailable 表示收礼人对其它用户呈 deleted 墓碑
 	// （冻结账号），礼物不能再被送出。
-	ErrStarGiftRecipientUnavailable = errors.New("stargift: recipient account unavailable")
+	ErrStarGiftRecipientUnavailable        = errors.New("stargift: recipient account unavailable")
 	ErrStarGiftCraftUnavailable            = errors.New("stargift: craft unavailable")
 	ErrStarGiftAuctionUnavailable          = errors.New("stargift: auction unavailable")
 	ErrStarGiftWithdrawalUnavailable       = errors.New("stargift: withdrawal provider unavailable")

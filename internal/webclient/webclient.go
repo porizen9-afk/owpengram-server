@@ -1,11 +1,5 @@
-// Package webclient serves the OwpenGram web client (the tweb fork in
-// owpengram-web-client) out of the server binary, on the same port as MTProto.
-//
-// What is embedded is dist/, produced by `owpengram-web-client`'s
-// `node scripts/owpengram-web.mjs embed`: the embed build of the client plus
-// its static files. It is too big to commit (tens of MB), so a checkout
-// without a build embeds only the placeholder and Available reports false --
-// the server then simply does not serve a web client.
+// Package webclient serves the embedded RuiGram WebK build on the MTProto
+// server's HTTP endpoint. Source pins and rebuild instructions live in web-ui.
 package webclient
 
 import (
@@ -224,42 +218,17 @@ func (h *handler) load(name string) *entry {
 	return s.entry
 }
 
-// Keep the immutable upstream payment module intact for older clients. The
-// import map loads a revalidated copy with RuiGram prices and conversion
-// eligibility. Verify these selectors on every Web update.
-const giftModule = "payment-C5eE2wb3.js"
-const giftAlias = "ruigram-gifts.js"
-
-var giftCopy = strings.NewReplacer(
-	"(()=>{var t=fc();return t.firstChild,R(t,()=>q(e.value.value,e.value.currency),null),t})()",
-	"ruiGramGiftPrice(e.value,q(e.value.value,e.value.currency))",
-	"return P(G,{get key(){return V(()=>!!r.pFlags.value_is_average)()?`StarGiftValueAboutAverage`:r.pFlags.last_sale_on_fragment?`StarGiftValueAboutLastFragment`:`StarGiftValueAboutLastTelegram`},get args(){return[i.title]}})",
-	"return ruiGramEstimateNote()",
-	"e.gift.raw.convert_stars!==void 0&&!e.gift.isUpgraded", "e.gift.raw.convert_stars>0&&!e.gift.isUpgraded",
-	"r=f?.convert_stars&&_&&!v", "r=f?.convert_stars>0&&_&&!v",
-	"_&&!v&&P(Y.Subtitle,{get children(){return[V(()=>a(`StarGiftReceivedSubtitle`",
-	"_&&!v&&f?.convert_stars>0&&P(Y.Subtitle,{get children(){return[V(()=>a(`StarGiftReceivedSubtitle`",
-)
-
 func (h *handler) read(name string) *entry {
 	if !fs.ValidPath(name) {
 		return nil
 	}
-	source := name
-	if name == giftAlias {
-		source = giftModule
-	}
-	info, err := fs.Stat(h.root, source)
+	info, err := fs.Stat(h.root, name)
 	if err != nil || info.IsDir() {
 		return nil
 	}
-	body, err := fs.ReadFile(h.root, source)
+	body, err := fs.ReadFile(h.root, name)
 	if err != nil {
 		return nil
-	}
-	if name == giftAlias {
-		const valueImport = "import {ruiGramGiftPrice, ruiGramEstimateNote} from './ruigram-value.js';\n"
-		body = []byte(valueImport + giftCopy.Replace(string(body)))
 	}
 	if name == indexFile && len(h.display) > 0 {
 		body = bytes.Replace(body, []byte("/* SERVER_IDENTITY */ null"), h.display, 1)

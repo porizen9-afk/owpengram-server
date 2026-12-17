@@ -1,0 +1,14 @@
+    <script>
+      // The client reads this public display cache synchronously, before
+      // server-info arrives. Let its normal refresh update existing entries.
+      try {
+        const key = 'owpengram_server_identity';
+        const initial = /* SERVER_IDENTITY */ null;
+        if (initial && !localStorage.getItem(key)) {
+          localStorage.setItem(key, JSON.stringify(initial));
+        }
+      } catch {
+        // Storage can be disabled. The normal network refresh still runs.
+      }
+    </script>
+    <script id="login-copy" type="application/json">{}</script>

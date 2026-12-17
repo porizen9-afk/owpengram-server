@@ -58,6 +58,7 @@ jobs:
         run: |
           python3 -m unittest discover -s sdk -p 'test_sdk.py'
           python3 -m unittest discover -s scripts -p 'test_ruigram_vps.py'
+          python3 -B -m unittest discover -s gift-packs -p 'test_catalog.py'
           (cd gift-packs && sha256sum -c SHA256SUMS)
       - name: Validate PostgreSQL on a fresh database
         env:
@@ -93,7 +94,7 @@ jobs:
       - name: Package the Web assets for this server revision
         run: |
           mkdir -p web
-          tar -czf web/RuiGram-Web.tar.gz LICENSE internal/webclient/dist internal/webclient/webclient.go docs/ruigram-deploy.ru.md
+          tar -czf web/RuiGram-Web.tar.gz LICENSE web-ui internal/webclient/dist internal/webclient/webclient.go docs/ruigram-deploy.ru.md
           (cd web && sha256sum RuiGram-Web.tar.gz > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
@@ -105,7 +106,7 @@ jobs:
           bash scripts/build-release.sh --platform linux/amd64 --version ruigram-test --skip-web-build --out-dir dist
           archive=dist/owpengram-server-ruigram-test-linux-amd64.tar.gz
           tar -tzf "$archive" > dist/archive-contents.txt
-          for member in ruigram-vps.py sdk/javascript/ruigram.mjs sdk/javascript/miniapp.mjs sdk/python/ruigram.py gift-packs/energy-pack.zip gift-packs/grind-pack.zip data/pgcache/embedded-postgres-binaries-linux-amd64-17.5.0.txz start.sh .env.example LICENSE owpengram-ctl bin/owpengram-server bin/owpengram-admin-panel tools/ruigram_auth_bot.py docs/ruigram-deploy.ru.md; do
+          for member in ruigram-vps.py sdk/javascript/ruigram.mjs sdk/javascript/miniapp.mjs sdk/python/ruigram.py gift-packs/energy-pack.zip gift-packs/grind-pack.zip gift-packs/build_catalog.py gift-packs/collections.json gift-packs/catalog-140.csv data/pgcache/embedded-postgres-binaries-linux-amd64-17.5.0.txz start.sh .env.example LICENSE owpengram-ctl bin/owpengram-server bin/owpengram-admin-panel tools/ruigram_auth_bot.py docs/ruigram-deploy.ru.md; do
             grep -Fx "owpengram-server-ruigram-test-linux-amd64/$member" dist/archive-contents.txt
           done
           (cd dist && sha256sum "$(basename "$archive")" > SHA256SUMS)

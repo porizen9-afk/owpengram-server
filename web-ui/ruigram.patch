@@ -1,0 +1,1066 @@
+--- a/index.html
++++ b/index.html
+@@ -17,9 +17,9 @@
+     <meta name="apple-mobile-web-app-capable" content="yes">
+     <meta name="apple-mobile-web-app-title" content="{{title}}">
+     <meta name="application-name" content="{{title}}">
+-    <meta name="msapplication-TileColor" content="#2d89ef">
+-    <meta name="msapplication-TileImage" content="assets/img/mstile-144x144.png?v=jw3mK7G9Ry">
+-    <meta name="msapplication-config" content="browserconfig.xml?v=jw3mK7G9Ry">
++    <meta name="msapplication-TileColor" content="#2563eb">
++    <meta name="msapplication-TileImage" content="assets/img/mstile-144x144.png?v=ruigram2">
++    <meta name="msapplication-config" content="browserconfig.xml?v=ruigram2">
+     <meta name="theme-color" content="#ffffff">
+     <meta name="color-scheme" content="light">
+     <!-- the last theme's background and color scheme, before anything is painted (src/helpers/bootTheme.inline.ts) -->
+@@ -199,23 +199,20 @@
+     <meta name="google" content="notranslate">
+ 
+     <meta property="og:type" content="website">
+-    <meta property="og:url" content="{{url}}">
+     <meta property="og:title" content="{{title}}">
+     <meta property="og:description" content="{{description}}">
+-    <meta property="og:image" content="assets/img/android-chrome-192x192.png?v=jw3mK7G9Ry">
++    <meta property="og:image" content="assets/img/android-chrome-192x192.png?v=ruigram2">
+ 
+     <meta property="twitter:card" content="summary_large_image">
+-    <meta property="twitter:url" content="{{url}}">
+     <meta property="twitter:title" content="{{title}}">
+     <meta property="twitter:description" content="{{description}}">
+-    <meta property="twitter:image" content="assets/img/android-chrome-192x192.png?v=jw3mK7G9Ry">
+-
+-    <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png?v=jw3mK7G9Ry">
+-    <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16x16.png?v=jw3mK7G9Ry">
+-    <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32x32.png?v=jw3mK7G9Ry">
+-    <link rel="icon" type="image/png" sizes="192x192" href="assets/img/android-chrome-192x192.png?v=jw3mK7G9Ry">
+-    <link rel="alternate icon" href="assets/img/favicon.ico?v=jw3mK7G9Ry" type="image/x-icon">
+-    <link rel="canonical" href="{{origin}}">
++    <meta property="twitter:image" content="assets/img/android-chrome-192x192.png?v=ruigram2">
++
++    <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png?v=ruigram2">
++    <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon-16x16.png?v=ruigram2">
++    <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32x32.png?v=ruigram2">
++    <link rel="icon" type="image/png" sizes="192x192" href="assets/img/android-chrome-192x192.png?v=ruigram2">
++    <link rel="alternate icon" href="assets/img/favicon.ico?v=ruigram2" type="image/x-icon">
+ 
+     <link rel="manifest" id="manifest">
+   </head>
+@@ -239,7 +236,6 @@
+           <path d="M0.5 0C0.776148 0 1 0.223852 1 0.5 1 0.776148 0.776148 1 0.5 1 0.419148 1 0.342778 0.980778 0.275185 0.946704 0.407333 0.84263 0.492185 0.681222 0.492185 0.5 0.492185 0.318741 0.407333 0.157333 0.275185 0.053259 0.342778 0.019185 0.419148 0 0.5 0Z" />
+         </clipPath>
+         <path id="message-tail" d="M1.00002881,1.03679295e-14 L7,0 L7,17 C6.8069969,14.1607017 6.12380234,11.2332513 4.95041634,8.21764872 C4.04604748,5.89342034 2.50413132,3.73337411 0.324667862,1.73751004 L0.324652538,1.73752677 C-0.0826597201,1.36452676 -0.110475289,0.731958677 0.262524727,0.324646419 C0.451952959,0.117792698 0.719544377,1.0985861e-14 1.00002881,1.04360964e-14 Z" />
+-        <path id="logo" fill-rule="evenodd" d="M80,0 C124.18278,0 160,35.81722 160,80 C160,124.18278 124.18278,160 80,160 C35.81722,160 0,124.18278 0,80 C0,35.81722 35.81722,0 80,0 Z M114.262551,46.4516129 L114.123923,46.4516129 C111.089589,46.5056249 106.482806,48.0771432 85.1289541,56.93769 L81.4133571,58.4849956 C72.8664779,62.0684477 57.2607933,68.7965125 34.5963033,78.66919 C30.6591745,80.2345564 28.5967328,81.765936 28.4089783,83.2633288 C28.0626453,86.0254269 31.8703852,86.959903 36.7890378,88.5302703 L38.2642674,89.0045258 C42.3926354,90.314406 47.5534685,91.7248852 50.3250916,91.7847532 C52.9151948,91.8407003 55.7944784,90.8162976 58.9629426,88.7115451 L70.5121776,80.9327422 C85.6657026,70.7535853 93.6285785,65.5352892 94.4008055,65.277854 L94.6777873,65.216416 C95.1594319,65.1213105 95.7366278,65.0717596 96.1481181,65.4374337 C96.6344248,65.8695939 96.5866185,66.6880224 96.5351057,66.9075859 C96.127514,68.6448691 75.2839361,87.6143392 73.6629144,89.2417998 L73.312196,89.6016896 C68.7645143,94.2254793 63.9030972,97.1721503 71.5637945,102.355193 L73.3593638,103.544598 C79.0660342,107.334968 82.9483395,110.083813 88.8107882,113.958377 L90.3875424,114.996094 C95.0654739,118.061953 98.7330313,121.697601 103.562866,121.253237 C105.740839,121.052855 107.989107,119.042224 109.175465,113.09692 L109.246762,112.727987 C112.002037,98.0012935 117.417883,66.09303 118.669527,52.9443975 C118.779187,51.7924073 118.641237,50.318088 118.530455,49.6708963 L118.474159,49.3781963 C118.341081,48.7651315 118.067967,48.0040758 117.346762,47.4189793 C116.412565,46.6610871 115.002114,46.4638844 114.262551,46.4516129 Z"/>
+         <path id="poll-line" d="M4.47,5.33v13.6c0,4.97,4.03,9,9,9h458.16"/>
+         <path id="check" fill="none" d="M 4.7071 12.2929 l 5 5 c 0.3905 0.3905 1.0237 0.3905 1.4142 0 l 11 -11" />
+         <path id="checkbox-cross" d="M 4 4 L 20 20 M 20 4 L 4 20" fill="none" stroke-linecap="round"/>
+--- a/src/appConfig.d.ts
++++ b/src/appConfig.d.ts
+@@ -37,6 +37,12 @@
+   speech_to_text?:                           string;
+   group_call_dred_loss?:                     boolean | number;
+   web_killswitch_disable_group_call_dred_receive?: boolean | number;
++  /** owpengram-server: logging in with an email address instead of a phone number. */
++  email_signup_enabled?:                     boolean,
++  /** owpengram-server: allow login with email for existing accounts. */
++  login_email_enabled?:                      boolean,
++  /** owpengram-server: require login email setup before signing in. */
++  login_email_require_setup?:                boolean,
+   channels_limit_default?:                   number;
+   channels_limit_premium?:                   number;
+   saved_gifs_limit_default?:                 number;
+--- a/src/components/chat/bubbles/starGift.tsx
++++ b/src/components/chat/bubbles/starGift.tsx
+@@ -86,7 +86,7 @@
+       );
+     }
+ 
+-    if(props.gift.raw.convert_stars !== undefined && !props.gift.isUpgraded) {
++    if(+props.gift.raw.convert_stars > 0 && !props.gift.isUpgraded) {
+       return props.gift.isIncoming ? (
+         <I18nTsx
+           key="StarGiftDefaultMessageConvertable"
+--- a/src/components/mediaHeader.module.scss
++++ b/src/components/mediaHeader.module.scss
+@@ -109,6 +109,14 @@
+     height: 100%;
+     object-fit: contain;
+   }
++
++  // the sign-up avatar picker: it has no size of its own and, as a flex item here,
++  // shrinks to its canvas (an unsized canvas is 2:1), which squashed the circle into
++  // an ellipse -- the slot is what sizes it
++  > :global(.avatar-edit) {
++    width: 100%;
++    height: 100%;
++  }
+ }
+ 
+ .lottie {
+--- a/src/components/popups/sendGift.tsx
++++ b/src/components/popups/sendGift.tsx
+@@ -1,3 +1,4 @@
++import GiftStarsBalance from '@components/stargifts/giftStarsBalance';
+ import bigInt from 'big-integer';
+ import PopupElement, {createPopup} from '@components/popups/indexTsx';
+ import {Birthday, Chat, InputInvoice, Message, StarGift, StarGiftAttribute, StarGiftAttributeId, TextWithEntities, User} from '@layer';
+@@ -9,7 +10,7 @@
+ import {Accessor, createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Setter, Show} from 'solid-js';
+ import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
+ import showStarsPopup from '@components/popups/stars';
+-import {StarsBalance, StarsStar} from '@components/stars/starsAmount';
++import {StarsStar} from '@components/stars/starsAmount';
+ import LottieAnimation from '@components/lottieAnimation';
+ import lottieLoader from '@lib/lottie/lottieLoader';
+ import classNames from '@helpers/string/classNames';
+@@ -276,6 +277,7 @@
+           <div class="popup-title">
+             {i18n('StarGiftSendGift')}
+           </div>
++          <GiftStarsBalance />
+         </div>
+ 
+         <div class={styles.recipientAvatar}>
+@@ -922,7 +924,7 @@
+         <div class="popup-title">
+           {i18n('StarGiftSendGift')}
+         </div>
+-        {StarsBalance()}
++        <GiftStarsBalance />
+       </div>
+ 
+       <div class={styles.secondPageBody}>
+@@ -1233,7 +1235,7 @@
+           />
+         </Show>
+       </TransitionSliderTsx>
+-      <FloatingStarsBalance class={styles.starsBalance} />
++      {currentPage() === 2 && <FloatingStarsBalance class={styles.starsBalance} />}
+     </PopupElement>
+   ));
+ }
+--- a/src/components/popups/starGiftInfo.tsx
++++ b/src/components/popups/starGiftInfo.tsx
+@@ -1,3 +1,4 @@
++import GiftStarsBalance from '@components/stargifts/giftStarsBalance';
+ import {createMemo, createSignal, Index, JSX, Match, onMount, Show, Switch, untrack, useContext} from 'solid-js';
+ import PopupElement, {createPopup, PopupContext} from './indexTsx';
+ import {Peer, PaymentsUniqueStarGiftValueInfo, StarGift, StarGiftAttribute, StarGiftAttributeRarity} from '@layer';
+@@ -734,7 +735,12 @@
+           rows.push([
+             'StarGiftValue',
+             <>
+-              <span dir="ltr">~{paymentsWrapCurrencyAmount(props.value.value, props.value.currency)}</span>
++              <span dir="ltr">
++                {+props.value.initial_sale_stars > 0 && (
++                  <><StarsStar /> {numberThousandSplitter(props.value.initial_sale_stars)} · </>
++                )}
++                ≈{paymentsWrapCurrencyAmount(props.value.value, props.value.currency)}
++              </span>
+               <TableButton
+                 text="StarGiftValueLearnMore"
+                 onClick={() => {
+@@ -790,7 +796,7 @@
+         }
+       }
+ 
+-      const canConvert = saved?.convert_stars &&
++      const canConvert = +saved?.convert_stars > 0 &&
+         isIncoming &&
+         !isConverted &&
+         (getServerTime() - (date.getTime() / 1000 | 0)) < useAppState()[0].appConfig.stargifts_convert_period_max;
+@@ -1155,7 +1161,7 @@
+                 {starsValue}
+               </div>
+             )}
+-            {isIncoming && !isConverted && (
++            {isIncoming && !isConverted && +saved?.convert_stars > 0 && (
+               <MediaHeader.Subtitle>
+                 {i18n('StarGiftReceivedSubtitle', [saved.convert_stars])}
+                 {' '}
+@@ -1272,6 +1278,7 @@
+ 
+     return (
+       <>
++        <GiftStarsBalance floating backdrop={gift._ === 'starGiftUnique'} menu={gift._ === 'starGiftUnique'} />
+         <PopupElement.Body>{content}</PopupElement.Body>
+         <PopupElement.Footer>
+           <PopupElement.FooterButton
+--- a/src/components/popups/starGiftUpgrade.tsx
++++ b/src/components/popups/starGiftUpgrade.tsx
+@@ -1,3 +1,4 @@
++import GiftStarsBalance from '@components/stargifts/giftStarsBalance';
+ import {createEffect, createMemo, createSignal, onCleanup} from 'solid-js';
+ import PopupElement from '@components/popups/indexTsx';
+ import {MyStarGift} from '@appManagers/appGiftsManager';
+@@ -190,6 +191,7 @@
+ 
+     return (
+       <PopupElement managers={managers} class="popup-star-gift-upgrade" show={show()} old>
++        <GiftStarsBalance floating backdrop />
+         <PopupElement.Header floating>
+           <PopupElement.CloseButton class="popup-star-gift-upgrade-close" />
+         </PopupElement.Header>
+--- a/src/components/sidebarLeft/index.ts
++++ b/src/components/sidebarLeft/index.ts
+@@ -23,7 +23,9 @@
+ import appNavigationController, {NavigationItem} from '@components/appNavigationController';
+ import findUpClassName from '@helpers/dom/findUpClassName';
+ import findUpTag from '@helpers/dom/findUpTag';
+-import App, {getAppVersionText} from '@config/app';
++import App from '@config/app';
++import {OWPENGRAM_REPO_URL} from '@config/owpengram';
++import {getProductName} from '@lib/owpengram/identity';
+ import Modes from '@config/modes';
+ import ButtonMenuToggle from '@components/buttonMenuToggle';
+ import sessionStorage from '@lib/sessionStorage';
+@@ -2012,7 +2014,7 @@
+ 
+ function getVersionLink() {
+   const btnMenuFooter = document.createElement('a');
+-  btnMenuFooter.href = 'https://github.com/morethanwords/tweb/blob/master/CHANGELOG.md';
++  btnMenuFooter.href = OWPENGRAM_REPO_URL;
+   setBlankToAnchor(btnMenuFooter);
+   btnMenuFooter.classList.add('btn-menu-footer');
+   btnMenuFooter.addEventListener(CLICK_EVENT_NAME, (e) => {
+@@ -2021,7 +2023,7 @@
+   });
+   const t = document.createElement('span');
+   t.classList.add('btn-menu-footer-text');
+-  t.textContent = getAppVersionText();
++  t.textContent = `${getProductName()} Web ${App.suffix} ${App.version} (${App.build})`;
+   btnMenuFooter.append(t);
+ 
+   return btnMenuFooter;
+--- a/src/components/sidebarLeft/tabs/settings.tsx
++++ b/src/components/sidebarLeft/tabs/settings.tsx
+@@ -442,6 +442,10 @@
+         </Section>
+       </Show>
+       <Section>
++        <Row clickable={() => window.open('ruigram-about.html', '_blank', 'noopener,noreferrer')}>
++          <Row.Icon icon="info" />
++          <Row.Title>{i18n('RuiGram.About')}</Row.Title>
++        </Row>
+         <Row clickable={openTelegramFaq}>
+           <Row.Icon icon="faq_filled" />
+           <Row.Title>{i18n('TelegramFaq')}</Row.Title>
+--- /dev/null
++++ b/src/components/stargifts/giftStarsBalance.module.scss
+@@ -0,0 +1,38 @@
++.balance {
++  flex: none;
++  margin-inline-start: auto;
++  padding: 3px 8px;
++  min-height: 40px;
++  color: inherit;
++  background: transparent;
++  border: none;
++  cursor: pointer;
++  font-variant-numeric: tabular-nums;
++
++  :global(.currency-balance-title) {
++    font-size: 13px;
++    font-weight: 600;
++    line-height: 16px;
++  }
++
++  :global(.currency-balance-subtitle) {
++    font-size: 14px;
++    line-height: 18px;
++  }
++}
++
++.floating {
++  position: absolute;
++  z-index: 5;
++  top: 8px;
++  inset-inline-end: 10px;
++}
++
++.menu {
++  inset-inline-end: 46px;
++}
++
++.backdrop {
++  color: white;
++  text-shadow: 0 1px 3px rgb(0 0 0 / 40%);
++}
+--- /dev/null
++++ b/src/components/stargifts/giftStarsBalance.tsx
+@@ -0,0 +1,21 @@
++import {StarsBalance} from '@components/stars/starsAmount';
++import rootScope from '@lib/rootScope';
++import {hotReloadGuard} from '@lib/solidjs/hotReloadGuardProvider';
++import classNames from '@helpers/string/classNames';
++import styles from '@components/stargifts/giftStarsBalance.module.scss';
++
++export default function GiftStarsBalance(props: {floating?: boolean, backdrop?: boolean, menu?: boolean}) {
++  return (
++    <button
++      type="button"
++      class={classNames('ruigram-stars-balance', styles.balance, props.floating && styles.floating,
++        props.backdrop && styles.backdrop, props.menu && styles.menu)}
++      onClick={(event) => {
++        event.stopPropagation();
++        hotReloadGuard.showStarsPopup({historyPeerId: rootScope.myId});
++      }}
++    >
++      <StarsBalance />
++    </button>
++  );
++}
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -7,6 +7,7 @@
+ // starts the MTProto worker before the rest of the entry is evaluated; apiManagerProxy takes it
+ import '@lib/mainWorker/startMainWorker';
+ import App from '@config/app';
++import {applyDocumentBranding, refreshServerIdentity} from '@lib/owpengram/identity';
+ import blurActiveElement from '@helpers/dom/blurActiveElement';
+ import toViewportUnit from '@helpers/dom/toViewportUnit';
+ import {IS_STICKY_INPUT_BUGGED} from '@helpers/dom/fixSafariStickyInputFocusing';
+@@ -135,7 +136,7 @@
+ 
+ function setManifest() {
+   const manifest = document.getElementById('manifest') as HTMLLinkElement;
+-  if(manifest) manifest.href = `site${IS_APPLE && !IS_APPLE_MOBILE ? '_apple' : ''}.webmanifest?v=p9R6mT3xKv`;
++  if(manifest) manifest.href = `site${IS_APPLE && !IS_APPLE_MOBILE ? '_apple' : ''}.webmanifest?v=owpg1`;
+ }
+ 
+ function setViewportHeightListeners() {
+@@ -362,6 +363,11 @@
+   toggleAttributePolyfill();
+   replaceChildrenPolyfill();
+   setManifest();
++  // * the tab title is saved by the notifications manager later on and restored after every unread
++  // * counter, so it is named after the server before that happens
++  applyDocumentBranding();
++  // * the server may have been renamed since the last visit; the new name applies from the next load
++  refreshServerIdentity();
+   setViewportHeightListeners();
+   setWorkerProxy;
+   listenForWindowPrint();
+--- a/src/lang.ts
++++ b/src/lang.ts
+@@ -1,4 +1,5 @@
+ const lang = {
++  'RuiGram.About': 'About RuiGram',
+   'Animations': 'Animations',
+   'AttachAlbum': 'Album',
+   'Appearance.Color.Hex': 'HEX',
+@@ -4626,7 +4627,7 @@
+   'StarGiftGiftUpgrade': 'Gift an Upgrade',
+   'StarGiftUpgradeTitle': 'Upgrade Gift',
+   'StarGiftUpgradeTitleFor': 'Make Unique',
+-  'StarGiftUpgradeSubtitle': 'Turn your gift into a unique collectible that you can transfer or auction.',
++  'StarGiftUpgradeSubtitle': 'Turn this gift into a numbered RuiGram collectible.',
+   'StarGiftUpgradeSubtitleFor': 'Let %s turn this gift into a unique collectible.',
+   'StarGiftUpgradeUniqueTitle': 'Unique',
+   'StarGiftUpgradeUniqueText': 'Get a unique number, model, backdrop and symbol for your gift.',
+@@ -4635,8 +4636,8 @@
+   'StarGiftUpgradeTransferableText': 'Send your upgraded gift to any of your friends on Telegram.',
+   'StarGiftUpgradeTransferableTextPrepaid': '%s will be able to send the gift to anyone on Telegram.',
+   'StarGiftUpgradeTradableTitle': 'Tradable',
+-  'StarGiftUpgradeTradableText': 'Sell or auction your gift on third-party NFT marketplaces.',
+-  'StarGiftUpgradeTradableTextPrepaid': '%s will be able to auction the gift on third-party NFT marketplaces.',
++  'StarGiftUpgradeTradableText': 'List this gift for RuiGram Stars.',
++  'StarGiftUpgradeTradableTextPrepaid': '%s can list the gift for RuiGram Stars.',
+   'StarGiftUpgradeKeepInfo': 'Add sender’s name and comment',
+   'StarGiftUpgradeFree': 'Upgrade for Free',
+   'StarGiftUpgrade': 'Upgrade %s',
+@@ -4745,9 +4746,9 @@
+   'StarGiftShowUnique': 'Unique',
+   'StarGiftShowDisplayed': 'Displayed',
+   'StarGiftShowHidden': 'Hidden',
+-  'StarGiftValueAboutAverage': 'The average sale price of **%s** gifts on Telegram and Fragment over the past month.',
+-  'StarGiftValueAboutLastFragment': 'This is the price at which **%s** was last sold on Fragment',
+-  'StarGiftValueAboutLastTelegram': 'This is the price at which **%s** was last sold on Telegram',
++  'StarGiftValueAboutAverage': 'Estimated value of **%s** in RuiGram.',
++  'StarGiftValueAboutLastFragment': 'Estimated value of **%s** in RuiGram.',
++  'StarGiftValueAboutLastTelegram': 'Estimated value of **%s** in RuiGram.',
+   'StarGiftInitialSale': 'Initial Sale',
+   'StarGiftInitialPrice': 'Initial Price',
+   'StarGiftInitialPriceValue': '%s (~%s)',
+--- a/src/lib/accounts/redirectedStart.ts
++++ b/src/lib/accounts/redirectedStart.ts
+@@ -2,7 +2,7 @@
+ 
+ import type {ActiveAccountNumber} from '@lib/accounts/types';
+ 
+-const MAIN_DOMAINS = ['web.telegram.org', 'webk.telegram.org'];
++const MAIN_DOMAINS: string[] = [];
+ 
+ export function isMainDomain(hostname = location.hostname) {
+   return MAIN_DOMAINS.includes(hostname);
+--- a/src/lib/appManagers/appDocsManager.ts
++++ b/src/lib/appManagers/appDocsManager.ts
+@@ -254,7 +254,11 @@
+       doc.type = 'pdf';
+     } else if(doc.mime_type === EXTENSION_MIME_TYPE_MAP.gif) {
+       doc.type = 'gif';
+-    } else if(doc.mime_type === EXTENSION_MIME_TYPE_MAP.tgs && doc.file_name === 'AnimatedSticker.tgs') {
++    } else if(doc.mime_type === EXTENSION_MIME_TYPE_MAP.tgs && (doc.file_name === 'AnimatedSticker.tgs' || doc.attributes.some((attribute) => attribute._ === 'documentAttributeSticker' || attribute._ === 'documentAttributeCustomEmoji'))) {
++      // Telegram names every animated sticker AnimatedSticker.tgs, but that is
++      // only a convention: the server's own documents (star gifts) and custom
++      // emoji people upload are named otherwise, and left as plain photos their
++      // animation JSON ends up in an <img>
+       doc.type = 'sticker';
+       doc.animated = true;
+       doc.sticker = StickerType.Lottie;
+--- a/src/lib/langPack.ts
++++ b/src/lib/langPack.ts
+@@ -21,6 +21,7 @@
+ import Icon from '@components/icon';
+ import currencyStarIcon from '@components/currencyStarIcon';
+ import whenIdle from '@helpers/schedulers/whenIdle';
++import {brandLangPackString} from '@lib/owpengram/brandText';
+ 
+ export const langPack: {[actionType: string]: LangPackKey} = {
+   'messageActionChatCreate': 'ActionCreateGroup',
+@@ -201,7 +202,8 @@
+     ]).then(([[lang, langSign], countries]) => {
+       const strings: LangPackString[] = [];
+       formatLocalStrings(lang.default, strings);
+-      formatLocalStrings(langSign.default, strings);
++      const copy = typeof document === 'undefined' ? null : document.getElementById('login-copy');
++      formatLocalStrings(copy ? {...langSign.default, ...JSON.parse(copy.textContent)} : langSign.default, strings);
+ 
+       const langPack: LangPackDifference = {
+         _: 'langPackDifference',
+@@ -232,22 +234,24 @@
+     return rootScope.managers.appLangPackManager.getStrings(langCode, strings);
+   }
+ 
++  // * these are the strings bundled with the client, which never pass through the server
++  // * that brands what it serves, so the product name is rewritten here instead
+   export function formatLocalStrings(strings: any, pushTo: LangPackString[] = []) {
+     for(const i in strings) {
+       // @ts-ignore
+       const v = strings[i];
+       if(typeof(v) === 'string') {
+-        pushTo.push({
++        pushTo.push(brandLangPackString({
+           _: 'langPackString',
+           key: i,
+           value: v
+-        });
++        }));
+       } else {
+-        pushTo.push({
++        pushTo.push(brandLangPackString({
+           _: 'langPackStringPluralized',
+           key: i,
+           ...v
+-        });
++        }));
+       }
+     }
+ 
+--- /dev/null
++++ b/src/lib/owpengram/identity.ts
+@@ -0,0 +1,174 @@
++import {OWPENGRAM_SERVER_URL} from '@config/owpengram';
++
++/**
++ * What the server says it is called, and whether it has an icon. Read from the
++ * server's own `GET /owpengram/server-info` (the same endpoint the desktop and
++ * Android clients use), so an operator renaming the server in the admin panel
++ * changes what every client shows without a rebuild.
++ *
++ * Only cosmetic fields are ever taken from that endpoint. It is plain HTTP, so
++ * trusting anything more -- the RSA key it also carries, above all -- would let
++ * whoever can tamper with it redirect the handshake; a wrong name is merely
++ * wrong. The key stays pinned at build time (see @config/owpengram), except in
++ * the build embedded in the server, which reads it from the server that served
++ * the page (see lib/owpengram/serverKey).
++ */
++export type ServerIdentity = {
++  name: string,
++  description: string,
++  hasIcon: boolean
++};
++
++export const DEFAULT_PRODUCT_NAME = 'RuiGram';
++
++const STORAGE_KEY = 'owpengram_server_identity';
++const MAX_NAME_LENGTH = 64; // the server rejects longer names too
++
++const SERVER_INFO_URL = OWPENGRAM_SERVER_URL + '/owpengram/server-info';
++const SERVER_ICON_URL = OWPENGRAM_SERVER_URL + '/owpengram/server-icon';
++
++let identity: ServerIdentity;
++
++function readStoredIdentity(): ServerIdentity | undefined {
++  try {
++    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
++    if(typeof(parsed?.name) === 'string' && typeof(parsed.description) === 'string') {
++      return {name: parsed.name, description: parsed.description, hasIcon: !!parsed.hasIcon};
++    }
++  } catch{}
++}
++
++export function getServerIdentity(): ServerIdentity | undefined {
++  return identity ??= readStoredIdentity();
++}
++
++/**
++ * The name to show wherever the product is named. Falls back to the default
++ * until the server has been reached once, and whenever an operator has not set
++ * a name of their own (the endpoint then answers an empty one).
++ */
++export function getProductName() {
++  return getServerIdentity()?.name || DEFAULT_PRODUCT_NAME;
++}
++
++/**
++ * Names the tab and the installed app after the server. Reads only what is
++ * already stored, so it is safe to run before anything has rendered.
++ */
++export function applyDocumentBranding() {
++  const title = `${getProductName()} Web`;
++  document.title = title;
++  for(const name of ['application-name', 'apple-mobile-web-app-title', 'mobile-web-app-title']) {
++    document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.setAttribute('content', title);
++  }
++
++  applyDocumentIcon();
++}
++
++/**
++ * Puts the server's icon in the tab. The bundled mark stays when the server has
++ * none. `sizes` and `type` are dropped because they describe the bundled PNGs:
++ * the server's icon can be any size and format, and a wrong hint makes the
++ * browser skip it.
++ *
++ * Changes the `href` in place rather than replacing the elements, which is what
++ * the unread-badge code (uiNotificationsManager) holds on to and restores.
++ */
++function applyDocumentIcon(url = getServerIconUrl()) {
++  if(!url) {
++    return;
++  }
++
++  // `alternate icon` too: it is the bundled favicon.ico, and a browser that
++  // prefers it keeps showing the bundled mark however the others are changed
++  const links = document.head.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="alternate icon"], link[rel="apple-touch-icon"]');
++  const setHref = (href: string) => links.forEach((link) => link.href = href);
++  for(const link of links) {
++    link.removeAttribute('sizes');
++    link.removeAttribute('type');
++  }
++
++  // The raw image first: it is what stays if the rounded one cannot be made
++  setHref(url);
++  roundIcon(url).then(setHref, () => {});
++}
++
++let iconRequest = 0;
++
++/**
++ * The icon with a circular mask baked into its pixels. A browser draws a
++ * favicon as it is and ignores CSS, so an icon with square corners (the server
++ * serves whatever image the operator uploaded, often a round mark on a white
++ * square) would show square in the tab. The admin panel does the same, so the
++ * tab matches the round mark used everywhere else.
++ *
++ * Rejects when the image or a canvas is unavailable. Only the latest request
++ * resolves, so a slow image cannot overwrite a newer one.
++ */
++function roundIcon(url: string, size = 64) {
++  const request = ++iconRequest;
++  return new Promise<string>((resolve, reject) => {
++    const image = new Image();
++    // The server allows cross-origin reads of its icon, which the canvas needs
++    // when the page is served from somewhere else (the dev server)
++    image.crossOrigin = 'anonymous';
++    image.onload = () => {
++      const canvas = document.createElement('canvas');
++      canvas.width = canvas.height = size;
++      const context = canvas.getContext('2d');
++      if(!context || request !== iconRequest) {
++        reject();
++        return;
++      }
++
++      context.beginPath();
++      context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
++      context.clip();
++      context.drawImage(image, 0, 0, size, size);
++      resolve(canvas.toDataURL('image/png'));
++    };
++    image.onerror = () => reject();
++    image.src = url;
++  });
++}
++
++/** The server's icon, or undefined when it has none and the bundled mark applies. */
++export function getServerIconUrl() {
++  return getServerIdentity()?.hasIcon ? SERVER_ICON_URL : undefined;
++}
++
++/**
++ * Fetches the identity and stores it for the next load. Never throws: offline,
++ * an older server without the endpoint, or a malformed answer all leave the
++ * previously stored identity (or the defaults) in place.
++ *
++ * What was fetched is not applied to the current page: strings already rendered
++ * keep the name they were built with, and the next load picks the new one up
++ * synchronously from storage -- the same way the language pack behaves.
++ */
++export async function refreshServerIdentity() {
++  try {
++    const response = await fetch(SERVER_INFO_URL, {cache: 'no-store'});
++    if(!response.ok) {
++      return;
++    }
++
++    const body = await response.json();
++    const name = typeof(body.name) === 'string' ? body.name.trim().slice(0, MAX_NAME_LENGTH) : '';
++    const description = typeof(body.description) === 'string' ? body.description.trim() : '';
++    const next: ServerIdentity = {name, description, hasIcon: !!body.has_icon};
++
++    const previous = getServerIdentity();
++    if(previous && previous.name === next.name && previous.description === next.description && previous.hasIcon === next.hasIcon) {
++      return;
++    }
++
++    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
++
++    // The one thing applied right away: a tab icon that is wrong until the
++    // next load would be the first thing a new visitor sees
++    if(next.hasIcon !== !!previous?.hasIcon) {
++      applyDocumentIcon(next.hasIcon ? SERVER_ICON_URL : undefined);
++    }
++  } catch{}
++}
+--- a/src/pages/authFlow.module.scss
++++ b/src/pages/authFlow.module.scss
+@@ -91,10 +91,17 @@
+   }
+ }
+ 
++// Product logo used by SignInCard inside <MediaHeader.Sticker element={...}>.
+ .logo {
+   width: 100%;
+   height: 100%;
+   fill: var(--primary-color);
++}
++
++// An icon uploaded to the server is an arbitrary square picture, so it is cropped to a circle
++// the way the other clients show it; the bundled mark has its own outline and must not be
++.logoCustom {
++  border-radius: 50%;
+ }
+ 
+ .logoContainer {
+@@ -133,13 +140,26 @@
+   margin-inline: .5rem;
+ }
+ 
++// Phone-number row in the AuthCode header — wrapped by <MediaHeader.Title>,
++// so it renders inside the title's text-center container.
++//
++// The row is also where an e-mail address goes, which can be far wider than
++// the card: rather than breaking it mid-word, the text stays on one line and
++// shrinks to the row's width. `--chars` is the shown text's length (set by
++// the card); an average glyph is about .6em wide, and the pencil takes ~2rem.
+ .phoneWrapper {
+   display: flex;
+   align-items: center;
+   justify-content: center;
++  container-type: inline-size;
+ 
+   .phone {
+     margin: 0;
++    min-width: 0;
++    white-space: nowrap;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    font-size: min(1em, calc((100cqi - 2rem) / (var(--chars, 1) * .6)));
+ 
+     &:global(.error) {
+       border-color: var(--danger-color) !important;
+--- a/src/pages/cards/AuthCodeCard.tsx
++++ b/src/pages/cards/AuthCodeCard.tsx
+@@ -30,6 +30,7 @@
+ import LottiePlayer from '@lib/lottie/lottiePlayer';
+ import ctx from '@environment/ctx';
+ import Modes from '@config/modes';
++import {getPhoneForDisplay} from '@lib/owpengram/emailSignupPhone';
+ 
+ import AuthCard from '@/pages/AuthCard';
+ import AuthCardError from '@/pages/AuthCardError';
+@@ -494,7 +495,9 @@
+     rebuildInput();
+     if(isOnScreen) fastRaf(() => activeInput()?.focus());
+ 
+-    phoneEl.innerText = sentCode.phone_number ?? '';
++    // an address that was sent as a synthetic number is shown as the address
++    phoneEl.innerText = getPhoneForDisplay(sentCode.phone_number ?? '');
++    phoneEl.style.setProperty('--chars', '' + phoneEl.innerText.length);
+     setErrorContent(undefined);
+     setSubmitting(false);
+ 
+--- a/src/pages/cards/SignInCard.tsx
++++ b/src/pages/cards/SignInCard.tsx
+@@ -1,12 +1,22 @@
+ import {createSignal, JSX, onCleanup, onMount} from 'solid-js';
+ 
+ import Button from '@components/buttonTsx';
++import confirmationPopup from '@components/confirmationPopup';
+ import CountryInputField from '@components/countryInputField';
++import InputField from '@components/inputField';
+ import LanguageChangeButton from '@components/languageChangeButton';
+ import PasskeyLoginButton from '@components/passkeyLoginButton';
+ import MediaHeader from '@components/mediaHeader';
+ import TelInputField from '@components/telInputField';
+ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
++import classNames from '@helpers/string/classNames';
++import {getServerIconUrl} from '@lib/owpengram/identity';
++import {encodeEmailPhone} from '@lib/owpengram/emailSignupPhone';
++import {
++  fetchLoginAppConfig,
++  isPhoneFallbackChosen,
++  setPhoneFallbackChosen
++} from '@lib/owpengram/emailSignupSetting';
+ import cancelEvent from '@helpers/dom/cancelEvent';
+ import focusWhenSettled from '@helpers/dom/focusWhenSettled';
+ import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
+@@ -29,7 +39,28 @@
+ 
+ type Spec = Extract<CardSpec, {name: 'signIn'}>;
+ 
++/**
++ * Card variant of `pageSignIn`. Country picker + tel input → `auth.sendCode` →
++ * branches to authCode (default), pageIm (rare authorization-on-send case),
++ * password (passkey path). Also exposes a QR-login button and the passkey
++ * button. On mount kicks off `tryAgain()` — a DC pre-warming cascade — that's
++ * cancelled on unmount via a local `cancelled` flag.
++ *
++ * A server with email sign-up (`email_signup_enabled` in its app config) has no
++ * SMS, so there the card asks for an email address instead, which goes out as a
++ * synthetic phone number (see @lib/owpengram/emailSignupPhone). Phone sign-in
++ * stays one tap away.
++ *
++ * A server with `login_email_enabled` allows logging in with an email address
++ * for existing accounts (in addition to phone). The card shows a "Log in by Email"
++ * button to switch modes.
++ *
++ * A server with `login_email_require_setup` requires a login email to be set up
++ * before signing in. The server will return `auth.sentCodeTypeSetUpEmailRequired`
++ * which routes to the emailSetup cards.
++ */
+ export default function SignInCard(_props: {spec: Spec}) {
++  const serverIconUrl = getServerIconUrl();
+   const {accountNumber, managers, navigate, toIm} = useAuthFlow();
+ 
+   let cancelled = false;
+@@ -41,6 +72,9 @@
+ 
+   let lastCountrySelected: HelpCountry | undefined;
+   let lastCountryCodeSelected: HelpCountryCode | undefined;
++  // whether the phone field holds a number worth sending, kept apart from
++  // `hasValidInput` because that follows whichever field is on screen
++  let phoneValid = false;
+   // True while we're mirroring a phone-driven country detection into the country
+   // selector. In that case the phone field is the source of truth and must NOT be
+   // reset to the bare '+code' (that would wipe a just-typed/pasted national number).
+@@ -80,7 +114,8 @@
+         overriding = false;
+       }
+ 
+-      setHasValidInput(!!(country || (telInputField.value.length - 1) > 1));
++      phoneValid = !!(country || (telInputField.value.length - 1) > 1);
++      if(!emailMode()) setHasValidInput(phoneValid);
+       setFloodError();
+     }
+   });
+@@ -93,6 +128,84 @@
+       return onSubmit();
+     }
+   });
++
++  /* ---------- email sign-up / login ---------- */
++
++  // Same as the desktop client: the card starts on the phone form, and when the
++  // server's app config says email sign-up is on (and the person has not chosen
++  // the phone fallback) it is replaced by the email form. Nothing is remembered
++  // between visits -- what the server says now is what counts.
++  const [emailSignup, setEmailSignup] = createSignal(false);
++  const [loginEmailEnabled, setLoginEmailEnabled] = createSignal(false);
++  const [emailMode, setEmailMode] = createSignal(false);
++
++  // true if either email signup or email login is enabled
++  const emailAvailable = () => emailSignup() || loginEmailEnabled();
++
++  const emailField = new InputField({
++    label: 'Login.EmailLabel',
++    name: 'email',
++    plainText: true
++  });
++
++  const emailEl = emailField.input;
++  emailEl.setAttribute('role', 'textbox');
++  emailEl.setAttribute('aria-multiline', 'false');
++  emailEl.setAttribute('autocapitalize', 'off');
++  emailEl.setAttribute('spellcheck', 'false');
++  emailEl.inputMode = 'email';
++  if(emailEl instanceof HTMLInputElement) {
++    emailEl.type = 'email';
++    emailEl.autocomplete = 'email';
++  }
++
++  const isEmailValid = () => encodeEmailPhone(emailField.value) !== undefined;
++
++  emailEl.addEventListener('input', () => {
++    emailEl.classList.remove('error');
++    emailField.setLabel();
++    setHasValidInput(isEmailValid());
++  });
++  emailEl.addEventListener('keypress', (e) => {
++    if(hasValidInput() && !submitting() && e.key === 'Enter') {
++      return onSubmit();
++    }
++  });
++
++  /** The field in use, and whether what it holds can be sent. */
++  const activeInput = () => emailMode() ? emailEl : telEl;
++
++  function setLoginMethod(email: boolean) {
++    setEmailMode(email);
++    setHasValidInput(email ? isEmailValid() : phoneValid);
++    if(!IS_TOUCH_SUPPORTED) {
++      focusWhenSettled(activeInput(), () => !cancelled);
++    }
++  }
++
++  async function switchLoginMethod() {
++    const toEmail = !emailMode();
++    // A server with email sign-up sends no SMS: logging in by phone only works for
++    // an account made before email sign-up was turned on, and still ends with an
++    // email being linked. Say so before letting anyone go that way, as the desktop
++    // client does.
++    if(!toEmail && emailSignup()) {
++      try {
++        await confirmationPopup({
++          titleLangKey: 'Login.PhoneFallback.Title',
++          descriptionLangKey: 'Login.PhoneFallback.Text',
++          button: {langKey: 'Login.PhoneFallback.Confirm'}
++        });
++      } catch{
++        return;
++      }
++    }
++
++    setPhoneFallbackChosen(!toEmail);
++    setLoginMethod(toEmail);
++  }
++
++  /* ---------- submit ---------- */
+ 
+   function onSubmit(e?: Event) {
+     if(e) cancelEvent(e);
+@@ -108,21 +221,26 @@
+       </>
+     );
+ 
+-    const phone_number = telInputField.value;
+-    // * the code card's sticker is fetched alongside the code itself, and the card opens once it is there: loaded
+-    // * when the card mounts, the monkey turned up in it a moment after the card had opened
+-    const stickerLoaded = preloadTrackingMonkey();
+-    managers.appAccountManager.sendCode(phone_number).then(async(code) => {
+-      await stickerLoaded;
++    // an email address is sent as a synthetic phone number the server can decode
++    const phone_number = emailMode() ? encodeEmailPhone(emailField.value) : telInputField.value;
++    // * the code card's sticker is fetched alongside the code itself, not when that card mounts: by
++    // * then the card is already open, and the monkey turns up in it a moment later
++    preloadTrackingMonkey().catch(() => {});
++    managers.appAccountManager.sendCode(phone_number).then((code) => {
++      // the very first send has no previous `phone_code_hash` to sign up with
+       return continueLogin(code, {managers, navigate, toIm, phone_number});
+     }).catch((err: ApiError) => {
+       setSubmitting(false);
+ 
+       switch(err.type) {
+         case 'PHONE_NUMBER_INVALID':
+-          telInputField.setError();
+-          replaceContent(telInputField.label, i18n('Login.PhoneLabelInvalid'));
+-          telEl.classList.add('error');
++          if(emailMode()) {
++            emailField.setError('Login.EmailLabelInvalid');
++          } else {
++            telInputField.setError();
++            replaceContent(telInputField.label, i18n('Login.PhoneLabelInvalid'));
++            telEl.classList.add('error');
++          }
+           setNextContent(i18n('Login.Next'));
+           break;
+         default: {
+@@ -152,7 +270,11 @@
+         });
+       }
+ 
+-      const dcs = new Set([1, 2, 3, 4, 5]);
++      // Empty rather than [1..5]: owpengram-server is one machine answering for
++      // every DC id, so "pre-warming the other DCs" would open extra networkers
++      // to the same place and, worse, run a second key exchange per id against
++      // it while the login code request is still in flight.
++      const dcs = new Set<number>();
+       const done: number[] = [nearestDcResult.this_dc];
+ 
+       let promise: Promise<any>;
+@@ -202,13 +324,31 @@
+     managers.appStateManager.pushToState('authState', {_: 'authStateSignIn'});
+ 
+     if(!IS_TOUCH_SUPPORTED) {
+-      // the country's code may be in the field before the card has settled (the
+-      // connection is warm when it comes from the QR card): the caret goes after it
+-      // — `focus()` would put it before
+-      cancelFocus = focusWhenSettled(telEl, () => !cancelled, () => placeCaretAtEnd(telEl));
++      cancelFocus = focusWhenSettled(activeInput(), () => !cancelled);
+     }
+ 
+     tryAgain();
++
++    fetchLoginAppConfig(managers).then((appConfig) => {
++      if(cancelled || !appConfig) return;
++
++      // TELESRV_EMAIL_SIGNUP_ENABLE: the server has no SMS, an email address is
++      // how one logs in -- so that is what the card asks for
++      const emailSignupEnabled = !!appConfig.email_signup_enabled;
++      setEmailSignup(emailSignupEnabled);
++      if(emailSignupEnabled && !isPhoneFallbackChosen()) {
++        setLoginMethod(true);
++      }
++
++      // TELESRV_LOGIN_EMAIL_ENABLE: server allows email login for existing accounts
++      if(appConfig.login_email_enabled) {
++        setLoginEmailEnabled(true);
++      }
++
++      // TELESRV_LOGIN_EMAIL_REQUIRE_SETUP: server requires email setup before login
++      // This is handled by the server returning auth.sentCodeTypeSetUpEmailRequired
++      // which routes to the emailSetup cards. No client-side action needed here.
++    }, () => {});
+   });
+ 
+   onCleanup(() => {
+@@ -224,24 +364,26 @@
+             class={styles.logoContainer}
+             size={120}
+             element={
+-              <svg class={styles.logo} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+-                <use href="#logo"/>
++              <svg class={classNames(styles.logo, serverIconUrl && styles.logoCustom)} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
++                <image href={serverIconUrl || 'assets/img/logo_512.png'} width="160" height="160"/>
+               </svg>
+             }
+           />
+           <MediaHeader.Title tag="h1">{i18n('Login.Title')}</MediaHeader.Title>
+-          <MediaHeader.Subtitle class="secondary">{i18n('Login.StartText')}</MediaHeader.Subtitle>
++          <MediaHeader.Subtitle class="secondary">{i18n(emailMode() ? 'Login.Email.StartText' : 'Login.StartText')}</MediaHeader.Subtitle>
+         </MediaHeader>
+       }
+       inputWrapper={false}
+     >
+       <div class="input-wrapper">
+-        {countryInputField.container}
+-        {/* one grid cell with its error line, so that the line takes no gap of the wrapper while empty */}
+-        <div class={styles.fieldWithError}>
+-          {telInputField.container}
+-          <AuthCardError content={floodError()} describes={telEl} />
+-        </div>
++        {emailMode() ? emailField.container : <>
++          {countryInputField.container}
++          {/* one grid cell with its error line, so that the line takes no gap of the wrapper while empty */}
++          <div class={styles.fieldWithError}>
++            {telInputField.container}
++            <AuthCardError content={floodError()} describes={telEl} />
++          </div>
++        </>}
+         <Button
+           class="btn-primary btn-color-primary"
+           disabled={!hasValidInput() || submitting()}
+@@ -251,6 +393,15 @@
+         </Button>
+         {accountNumber === 1 && <LanguageChangeButton />}
+       </div>
++      {emailAvailable() && (
++        <Button
++          class="btn-primary btn-secondary btn-primary-transparent primary"
++          disabled={submitting()}
++          onClick={switchLoginMethod}
++        >
++          {i18n(emailMode() ? 'Login.UsePhone' : 'Login.UseEmail')}
++        </Button>
++      )}
+       <Button
+         class="btn-primary btn-secondary btn-primary-transparent primary"
+         disabled={submitting()}
+--- a/src/pages/cards/SignQRCard.tsx
++++ b/src/pages/cards/SignQRCard.tsx
+@@ -1,4 +1,4 @@
+-import {onCleanup, onMount} from 'solid-js';
++import {createSignal, onCleanup, onMount} from 'solid-js';
+ 
+ import Button from '@components/buttonTsx';
+ import LanguageChangeButton from '@components/languageChangeButton';
+@@ -17,6 +17,7 @@
+ import {LangPackKey, i18n} from '@lib/langPack';
+ import AccountController from '@lib/accounts/accountController';
+ import rootScope from '@lib/rootScope';
++import {fetchLoginAppConfig} from '@lib/owpengram/emailSignupSetting';
+ 
+ import AuthCard from '@/pages/AuthCard';
+ import {CardSpec, useAuthFlow} from '@/pages/authFlow';
+@@ -34,6 +35,12 @@
+ export default function SignQRCard(_props: {spec: Spec}) {
+   const {accountNumber, managers, navigate, toIm} = useAuthFlow();
+ 
++  // the other way in is by email on a server with email sign-up, so the button
++  // leading there says so
++  const [emailSignup, setEmailSignup] = createSignal(false);
++
++  // Persistent host for the QR canvas (qr-code-styling injects its canvas
++  // into this div). We hand it to <MediaHeader.Sticker element={...}>.
+   let stickerHost: HTMLDivElement;
+   let preloader: HTMLElement | undefined;
+   let stopped = false;
+@@ -210,6 +217,10 @@
+ 
+   onMount(async() => {
+     managers.appStateManager.pushToState('authState', {_: 'authStateSignQr'});
++
++    fetchLoginAppConfig(managers).then((appConfig) => {
++      if(!stopped && appConfig) setEmailSignup(!!appConfig.email_signup_enabled);
++    });
+ 
+     preloader = putPreloader(stickerHost, true);
+ 
+@@ -252,8 +263,9 @@
+           stopped = true;
+           navigate({name: 'signIn'});
+         }}
+-        text="Login.QR.Cancel"
+-      />
++      >
++        {i18n(emailSignup() ? 'Login.QR.CancelEmail' : 'Login.QR.Cancel')}
++      </Button>
+       {accountNumber === 1 && <LanguageChangeButton />}
+       <PasskeyLoginButton />
+     </AuthCard>
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -64,10 +64,8 @@
+ 
+ const handlebarsPlugin = handlebars({
+   context: {
+-    title: 'Telegram Web',
+-    description: 'Telegram is a cloud-based mobile and desktop messaging app with a focus on security and speed.',
+-    url: 'https://web.telegram.org/k/',
+-    origin: 'https://web.telegram.org/'
++    title: 'RuiGram Web',
++    description: 'RuiGram is a self-hosted messaging app.'
+   }
+ });
+ 

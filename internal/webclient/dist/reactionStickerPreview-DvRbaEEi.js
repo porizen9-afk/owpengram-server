@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{Hu as e,qu as t}from"./index-R0vTnDTo.js";import{i as n}from"./confirmationPopup-CMQ6BdSP.js";import{n as r}from"./sticker-CLWTOkfX.js";function i(i){return t(n.Media,{size:`small`,get children(){return t(e,{get when(){return i.sticker},children:e=>t(r,{get sticker(){return e()},width:32,height:32})})}})}export{i as t};

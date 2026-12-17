@@ -235,6 +235,9 @@ func (s *StarGiftStore) publishCollectibleRevisionLocked(write domain.StarGiftCo
 	if _, ok := s.catalog[write.GiftID]; !ok {
 		return domain.StarGiftCollectibleRevision{}, domain.ErrStarGiftNotFound
 	}
+	if write.ExpectedBaseRevision != 0 && (!s.enabled[write.GiftID] || s.catalog[write.GiftID].RevisionID != write.ExpectedBaseRevision || s.collectibles[write.GiftID].ID != 0) {
+		return domain.StarGiftCollectibleRevision{}, domain.ErrStarGiftCollectibleInvalid
+	}
 	if s.slugPrefixTakenLocked(write.SlugPrefix, write.GiftID) {
 		return domain.StarGiftCollectibleRevision{}, domain.ErrStarGiftCollectibleSlugTaken
 	}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"image/png"
+	"io/fs"
 	"net/http"
 	"testing"
 )
@@ -86,54 +87,51 @@ func TestFirstLoadPublicIdentity(t *testing.T) {
 	}
 }
 
-func TestRuiGramWebGiftConversionEligibility(t *testing.T) {
+func TestRuiGramWebK(t *testing.T) {
 	h := Handler()
-	home := get(t, h, http.MethodGet, "/", nil)
-	link := fmt.Sprintf(`"./%s":"./%s"`, giftModule, giftAlias)
-	if !bytes.Contains(home.Body.Bytes(), []byte(link)) {
-		t.Fatal("missing Web gift module mapping")
+	if got := get(t, h, http.MethodGet, "/version", nil).Body.String(); got != "2.3 (691)" {
+		t.Fatalf("unexpected WebK: %q", got)
 	}
-	upstream := get(t, h, http.MethodGet, "/"+giftModule, nil)
-	current := get(t, h, http.MethodGet, "/"+giftAlias, nil)
-	if current.Code != http.StatusOK || current.Header().Get("Cache-Control") != "no-cache" ||
-		current.Header().Get("ETag") == upstream.Header().Get("ETag") {
-		t.Fatal("expected a separately cached gift module")
+	home := get(t, h, http.MethodGet, "/", nil).Body.Bytes()
+	if !bytes.Contains(home, []byte("<title>RuiGram Web</title>")) || bytes.Contains(home, []byte("ruigram-gifts.js")) {
+		t.Fatal("check RuiGram identity and direct WebK integration")
 	}
-	for _, part := range []string{
-		"e.gift.raw.convert_stars>0&&!e.gift.isUpgraded",
-		"r=f?.convert_stars>0&&_&&!v",
-		"_&&!v&&f?.convert_stars>0&&P(Y.Subtitle",
-	} {
-		if bytes.Count(current.Body.Bytes(), []byte(part)) != 1 {
-			t.Errorf("gift module changed, review conversion eligibility at %s", part)
+	info := get(t, h, http.MethodGet, "/ruigram-about.html", nil).Body.Bytes()
+	for _, notice := range []string{"@GiftChanges", "Telegram WebK", "OwpenGram", "COPYING.txt"} {
+		if !bytes.Contains(info, []byte(notice)) {
+			t.Errorf("missing credit %q", notice)
 		}
 	}
-	for _, part := range []string{"StarGiftConvertButton", "StarGiftDefaultMessageConvertable", "StarGiftReceivedSubtitle"} {
-		if !bytes.Contains(current.Body.Bytes(), []byte(part)) {
-			t.Errorf("missing UI for convertible gifts: %s", part)
+	// Chunk names change with each build. Check the actual shipped code,
+	// independent of bundler variable names or module split points.
+	root := distRoot()
+	files, err := fs.Glob(root, "*.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks := map[string]int{
+		"convert_stars>0": 3, "initial_sale_stars>0": 1, "StarGiftConvertButton": 1, "StarGiftReceivedSubtitle": 1,
+		"ruigram-stars-balance": 1, "currency-balance-subtitle": 1, "ruigram-about.html": 1,
+		"owpengram/server-info": 1, "owpengram/server-icon": 1, "login-copy": 1,
+		"Turn this gift into a numbered RuiGram collectible.": 1,
+	}
+	for _, file := range files {
+		data, err := fs.ReadFile(root, file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for part := range checks {
+			if checks[part] > 0 {
+				checks[part] -= bytes.Count(data, []byte(part))
+			}
+		}
+		if bytes.Contains(data, []byte("@GiftChanges")) {
+			t.Errorf("gift credits belong in About, found in %s", file)
 		}
 	}
-}
-
-func TestRuiGramGiftPriceAndEstimate(t *testing.T) {
-	h := Handler()
-	module := get(t, h, http.MethodGet, "/"+giftAlias, nil)
-	for _, fragment := range []string{
-		"from './ruigram-value.js'",
-		"ruiGramGiftPrice(e.value,q(e.value.value,e.value.currency))",
-		"return ruiGramEstimateNote()",
-	} {
-		if bytes.Count(module.Body.Bytes(), []byte(fragment)) != 1 {
-			t.Errorf("missing or ambiguous price component %q", fragment)
-		}
-	}
-	js := get(t, h, http.MethodGet, "/ruigram-value.js", nil)
-	if js.Code != http.StatusOK || js.Header().Get("Cache-Control") != "no-cache" {
-		t.Fatal("expected a revalidated gift price module")
-	}
-	for _, fragment := range []string{"initial_sale_stars", "RuiGram Stars", "≈", "нельзя обменять", "cannot be redeemed"} {
-		if !bytes.Contains(js.Body.Bytes(), []byte(fragment)) {
-			t.Errorf("missing price or disclosure %q", fragment)
+	for part, left := range checks {
+		if left > 0 {
+			t.Errorf("built client missing %q (%d)", part, left)
 		}
 	}
 }

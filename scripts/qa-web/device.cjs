@@ -1,9 +1,9 @@
 // Test fixture only. This login always targets the disposable local server.
 const assert = require('node:assert/strict');
 const base = 'http://127.0.0.1:2398';
-const phone = '15550004243';
 
-module.exports = async function device(browser, receiveCode, register = false) {
+module.exports = async function device(browser, receiveCode, register = false, recipient = false) {
+  const phone = recipient ? '15550004244' : '15550004243';
   const page = await browser.newPage({ viewport: { width: 1250, height: 840 }, locale: 'en-US' });
   page.setDefaultTimeout(75000);
   await page.goto(base, { waitUntil: 'domcontentloaded' });
@@ -23,7 +23,7 @@ module.exports = async function device(browser, receiveCode, register = false) {
   await page.locator('input:visible').last().pressSequentially(code, { delay: 120 });
   if (register) {
     await page.getByText(/^start messaging$/i).waitFor();
-    await page.locator('[contenteditable=true]').first().fill('RuiTestAlpha');
+    await page.locator('[contenteditable=true]').first().fill(recipient ? 'RuiTestBeta' : 'RuiTestAlpha');
     await page.getByText(/^start messaging$/i).click();
   }
   return page;

@@ -61,7 +61,7 @@ module.exports = async function checkGifts(db, owner, adminKey) {
     }
     assert.equal(preview.found, true);
     for (const key of Object.keys(counts)) counts[key] += preview[key].length;
-    if (!chosen && preview.models.length && preview.patterns.length && preview.backdrops.length) {
+    if (title === 'Energy Can' && preview.models.length && preview.patterns.length && preview.backdrops.length) {
       chosen = preview;
     }
   }
@@ -103,4 +103,8 @@ module.exports = async function checkGifts(db, owner, adminKey) {
   assert.equal(Number(standardRows[0].paid_stars), 0);
   assert.equal(Number((await db.query('SELECT balance FROM stars_balances WHERE user_id=$1', [owner])).rows[0].balance), 1000);
   console.log('13 gift animations, collectible attributes and one standard and one collectible admin grant verified');
+  return async userID => {
+    const gift = { ...meta(), user_id: String(userID), gift_id: String(grant.gift_id) };
+    assert.equal((await request(route, gift)).status, 'completed');
+  };
 };

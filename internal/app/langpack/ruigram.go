@@ -73,16 +73,44 @@ func applyGiftCopy(pack *domain.LangPack, product string) {
 		}
 		return en
 	}
-	about := choose("Get a numbered collectible in RuiGram. Gift data by @GiftChanges.", "Получите коллекционный подарок с номером в RuiGram. Данные от @GiftChanges.")
-	trade := choose("List your gift for RuiGram Stars inside this server. No cash or TON payouts.", "Продайте подарок за RuiGram Stars на этом сервере. Вывода в деньги или TON нет.")
+	about := choose("Turn this gift into a numbered RuiGram collectible.", "Превратите подарок в коллекционный предмет RuiGram.")
+	trade := choose("List this gift for RuiGram Stars on this server.", "Вы можете выставить подарок на продажу за RuiGram Stars.")
 	prepay := choose("%s can list the gift for RuiGram Stars.", "%s сможет продать подарок за RuiGram Stars.")
+	estimate := choose("Estimated value of %s in RuiGram.", "Оценочная стоимость %s в RuiGram.")
 	changed := false
+	var extra map[string]string
+	if ru && pack.LangPack == "webk" {
+		extra = map[string]string{"Stars.Transaction.History": "История операций", "RuiGram.About": "О RuiGram"}
+	}
 	for i := range pack.Strings {
 		item := &pack.Strings[i]
+		if value, ok := extra[item.Key]; ok {
+			item.Value = value
+			delete(extra, item.Key)
+			changed = true
+			continue
+		}
 		if item.Pluralized {
+			if pack.LangPack == "webk" && (item.Key == "StarGiftSentMessageIncoming" || item.Key == "StarGiftSentMessagePrepaidIncoming") {
+				// WebK passes [price, sender]. Stock packs can have these reversed.
+				for _, field := range []*string{&item.ZeroValue, &item.OneValue, &item.TwoValue, &item.FewValue, &item.ManyValue, &item.OtherValue} {
+					old := *field
+					*field = strings.NewReplacer("%1$s", "%2$s", "%2$d", "%1$d", "%s", "%2$s", "%d", "%1$d").Replace(old)
+					changed = changed || *field != old
+				}
+			}
 			continue
 		}
 		switch item.Key {
+		case "lng_about_text2":
+			if strings.Contains(item.Value, "@GiftChanges") {
+				continue
+			}
+			item.Value += choose("\nGift collection data by @GiftChanges.", "\nДанные коллекций от @GiftChanges.")
+		case "GiftValueAverage", "GiftValueLastFragment", "GiftValueLastTelegram", "StarGiftValueAboutAverage", "StarGiftValueAboutLastTelegram", "StarGiftValueAboutLastFragment":
+			item.Value = estimate
+		case "lng_gift_value_about_average", "lng_gift_value_about_last":
+			item.Value = strings.Replace(estimate, "%s", "{gift}", 1)
 		case "StarGiftUpgradeSubtitle", "Gift2UpgradeText", "lng_gift_upgrade_about", "GiftUpgradeTextOwn", "Gift.Upgrade.Description":
 			item.Value = about
 		case "StarGiftUpgradeTradableText", "Gift2UpgradeFeature3Text", "Gift2UpgradeFeature3TextLearn", "GiftsFeature2Text",
@@ -102,7 +130,13 @@ func applyGiftCopy(pack *domain.LangPack, product string) {
 		}
 		changed = true
 	}
-	if changed && pack.Version > 0 && pack.Version < math.MaxInt32 {
-		pack.Version++
+	for _, key := range []string{"RuiGram.About", "Stars.Transaction.History"} {
+		if value, ok := extra[key]; ok {
+			pack.Strings = append(pack.Strings, domain.LangPackString{Key: key, Value: value})
+			changed = true
+		}
+	}
+	if changed && pack.Version > 0 && pack.Version <= math.MaxInt32-3 {
+		pack.Version += 3
 	}
 }

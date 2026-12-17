@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{fc as e,pc as t}from"./index-R0vTnDTo.js";import{t as n}from"./confirmationPopup-CMQ6BdSP.js";function r(r,i){return i&&t(e(i))?Promise.resolve(!1):n({titleLangKey:`Dictation.Google.Title`,descriptionLangKey:`Dictation.Google.Text`,descriptionLangArgs:[r],button:{langKey:`Continue`}}).then(()=>!0,()=>!1)}export{r as default};

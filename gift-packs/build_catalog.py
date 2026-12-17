@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import time
 from urllib.parse import quote
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 import zipfile
 
 REVISION = "1eb0666fff81b63f9002004084ff0ee3a9eed10f"
@@ -42,9 +42,10 @@ def verified_file(row, name, url, directory):
         with (directory / name).open("rb") as stream:
             data = stream.read(size + 1)
     else:
+        request = Request(url, headers={"User-Agent": "RuiGram-Catalog/1.0 (+https://github.com/porizen9-afk/owpengram-server)"})
         for attempt in range(3):
             try:
-                with urlopen(url, timeout=25) as stream:
+                with urlopen(request, timeout=25) as stream:
                     data = stream.read(size + 1)
                 break
             except OSError:

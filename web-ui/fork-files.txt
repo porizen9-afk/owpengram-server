@@ -1,0 +1,14 @@
+src/config/owpengram.ts
+src/env.d.ts
+src/langSign.ts
+src/lib/mtproto/schema.ts
+src/lib/owpengram/brandText.ts
+src/lib/owpengram/emailSignupPhone.ts
+src/lib/owpengram/emailSignupSetting.ts
+src/lib/owpengram/serverKey.ts
+src/scripts/in/schema.json
+src/scripts/out/schema.json
+src/tests/owpengramBrandText.test.ts
+src/tests/owpengramEmailSignupPhone.test.ts
+src/tests/owpengramServerKey.test.ts
+src/tests/owpengramTabIcon.test.ts
