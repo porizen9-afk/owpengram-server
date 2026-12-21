@@ -1,14 +1,14 @@
-# RuiGram · 17 декабря 2026
+# RuiGram · 21 декабря 2026
 
 Общая ветка работы в трёх репозиториях — `ruigram/continuation`. Основные ветки не менялись. Здесь ведётся общий журнал.
 
 ## Текущее состояние
 
-Закрытая тестовая версия. Код сервера и админки в a0656c88, Android в 5ae3ff0e, нативный Windows RC27 в 7d977828d, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
+Закрытая тестовая версия. Код сервера и админки в 3e00de0b, Android в 5ae3ff0e, нативный Windows RC27 в 7d977828d, Windows Web Desktop в a6d9a77ee. Сборка включает исправления входа, SDK и выдачи подарков. Адрес VPS владельца и действующий токен доставки не настраивались.
 
 | Компонент | Сборка и результаты |
 |---|---|
-| Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015632553/artifacts/17101400894) · [проверка подписи и манифеста](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015632553/artifacts/17101027195). com.ruigram.messenger 13.2.1, подписи v1 и v2. Временный ключ отличается от подписи предыдущей сборки. [Заставка](docs/screenshots/android-11-splash.png) · [Приветствие](docs/screenshots/android-11-welcome.png) · [Переписка](docs/screenshots/android-11-sync.png). Первый тест остановился при перезапуске клиента. |
+| Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015632553/artifacts/17101400894) · [проверка подписи и манифеста](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015632553/artifacts/17101027195). com.ruigram.messenger 13.2.1, подписи v1 и v2. Временный ключ отличается от подписи предыдущей сборки. [Заставка](docs/screenshots/android-11-splash.png) · [Приветствие](docs/screenshots/android-11-welcome.png) · [Переписка](docs/screenshots/android-11-sync.png). В повторном тесте подтверждены перезапуск и доставка медиа. |
 | Windows x64 | [Установщик, переносная версия и EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015320885/artifacts/17106472980) · [нативный бинарный файл с лицензиями](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015320885/artifacts/17105894674). [Проверены установка, запуск и удаление RC27](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50089819680). [Приветствие RuiGram](docs/screenshots/windows-rc27.png). |
 | Windows Web Desktop | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. |
 | Сервер | [VPS Linux x64](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765201020) · [бинарные файлы Linux](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49310719682/artifacts/16765840322). В архиве VPS есть все необходимые файлы для первого запуска и встроенная Web-версия. |
@@ -277,6 +277,13 @@ RuiGram Auth выдаёт внутренний номер в личном чат
 - В WebK 691 обработаны переходы по ссылке `#/gift/can-1` через Navigation API. В Chromium на одном сеансе при открытии новой страницы и после закрытия и повторного перехода по ссылке открылась ровно одна карточка. Повторно проверено улучшение Scared Cat до № 1 и остаток 975 Stars. Прошли тесты Go webclient, help, giftpack.
 - [Повторная проверка Android](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50090151589) подтвердила вход, доставку после перезапуска, документ и фото. При выборе чата тест нажал на заголовок RuiGram. Теперь поиск использует текст события в строке диалога. Запись экрана начинается после открытия подарка в тестовом аккаунте.
 - [Сервер 9ecbf13b](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50090401832) прошёл проверку. Для следующего запуска теста APK выбрана эта сборка. Проверка манифеста TGS теперь отклоняет расхождения с хешами исходного каталога.
+
+## 21 декабря · сборка клиентов на основе Telegram
+
+- Сохранены ожидавшие коммита изменения WebK 691, каталога и тестов Android. Сервер 3e00de0b исправляет обработку ссылок на подарки в Navigation API. Пройдены 5 локальных тестов каталога и проверка его SHA-256.
+- Сверен код [окна улучшения в Telegram WebK](https://github.com/morethanwords/tweb/blob/e37907d1a27e39f07743571e68fbf13aa803f7c7/src/components/popups/starGiftUpgrade.tsx) с базовой версией окна RuiGram до наложения патча. Используем исходные компоненты Telegram и OwpenGram с балансом RuiGram. [Каталог](docs/screenshots/gift-grid.png) · [Улучшение](docs/screenshots/astral-upgrade.png) · [Результат](docs/screenshots/astral-after.png).
+- Повторная [установка и запуск Windows RC27](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50089819680/job/157097099075) прошли. Тот же APK №11 и EXE RC27 сохраняются без пересборки. В desktop-client 941d74575 добавлена [сборка общего ZIP](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50894252988). Она проверяет контрольные суммы и добавляет START.html, инструкцию, лицензии и ссылки на исходники.
+- Идут [проверка Android 15](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50893509557) на VPS из запуска 50090401832 и [сборка сервера и Web](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50893620795).
 
 ## Как продолжать работу
 
