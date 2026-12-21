@@ -8,6 +8,7 @@
 
 | Компонент | Сборка и результаты |
 |---|---|
+| Весь комплект | [RuiGram-All.zip, 841 МБ](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50895431147/artifacts/17477739038) · [Экраны клиентов и видео](docs/ruigram-screens.ru.md). Распакуйте архив и откройте START.html. |
 | Android | [Тестовый APK](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015632553/artifacts/17101400894) · [проверка подписи и манифеста](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015632553/artifacts/17101027195). com.ruigram.messenger 13.2.1, подписи v1 и v2. Временный ключ отличается от подписи предыдущей сборки. [Заставка](docs/screenshots/android-11-splash.png) · [Приветствие](docs/screenshots/android-11-welcome.png) · [Переписка](docs/screenshots/android-11-sync.png). В повторном тесте подтверждены перезапуск и доставка медиа. |
 | Windows x64 | [Установщик, переносная версия и EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015320885/artifacts/17106472980) · [нативный бинарный файл с лицензиями](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50015320885/artifacts/17105894674). [Проверены установка, запуск и удаление RC27](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50089819680). [Приветствие RuiGram](docs/screenshots/windows-rc27.png). |
 | Windows Web Desktop | [Web Desktop EXE](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/49126084618/artifacts/16680902721). На Windows прошли запуск и навигация WebView2. Нужен Edge WebView2 Runtime. |
@@ -25,6 +26,7 @@
 Проверяйте этот список до распаковки. Для файлов внутри ZIP действуют отдельные контрольные суммы из соответствующей сборки.
 
 ```text
+f53c340f0697f61881d63df096c29cfc76ee7e9c97162fed93ac8b53e8525eab  RuiGram-All.zip
 8a692072e7ff033acbe89c2d821479c399d718ef6d2e5dd1b378db01b8f8847c  RuiGram-Android-test-11.zip
 12fdc205fd6d05b58a745c449ebc719e6c0a1937ee7a550b6fbf03c60263c6b3  RuiGram-Windows-x64-rc-27.zip
 05b4225e7a1e139270c872cd3a9700756dce2ebbf3dd4aed1aa973f94a1eec3c  RuiGram-Windows-native-27.zip
@@ -285,7 +287,7 @@ RuiGram Auth выдаёт внутренний номер в личном чат
 - Повторная [установка и запуск Windows RC27](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50089819680/job/157097099075) прошли. Тот же APK №11 и EXE RC27 сохраняются без пересборки. В desktop-client 941d74575 добавлена [первая сборка общего ZIP](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50894252988). Она проверяет контрольные суммы и добавляет START.html, инструкцию, лицензии и ссылки на исходники.
 - [Сервер и Web](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50893620795) прошли проверку. В двух сеансах проверены одно начисление, обмен сообщениями, документы, бот и отзыв сессии. На отдельном аккаунте проверены улучшение Energy Can с 1000 до 600 Stars и выставление за 550 Stars. В поставке две группы из 13 подарков суммарно, отдельно индекс 140 позиций и сборщик. Дополнительные материалы требуют проверки прав владельцем.
 - [Эмулятор Android 15](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50893509557) подтвердил регистрацию и 1000 Stars, после чего ADB вернул код 255 при попытке получить снимок чата. При остановке эмулятора соединение с портом 5554 уже не устанавливалось. В 854b13dc включён текущий SwiftShader, добавлены диагностика и регрессия для ссылок на подарки. [Повторная проверка APK и Web на собранном VPS](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50895346131) начата.
-- Первый сборщик общего архива проверял ссылку на SHA256SUMS до создания файла. Исправлен порядок, добавлена видеозапись из Web. [Повторный запуск](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50895431147).
+- Первый сборщик общего архива проверял ссылку на SHA256SUMS до создания файла. Исправлен порядок, добавлена видеозапись из Web. [Повторный запуск](https://github.com/porizen9-afk/owpengram-desktop-client/actions/runs/50895431147) прошёл. В 267a51881 проверены суммы каждого из шести файлов установки и ресурсов, соответствие EXE переносной версии и ссылки из START.html.
 
 ## Как продолжать работу
 
