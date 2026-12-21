@@ -2,6 +2,7 @@
 import http.client
 import json
 import os
+import subprocess
 import time
 import uuid
 from pathlib import Path
@@ -67,7 +68,9 @@ def check():
     time.sleep(3)
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
-    point = find_word("RuiGram", r"^RuiGram(?:,|\s|$)", "service-chat")
+    # Both the fixed app title and the service dialog say RuiGram. Only
+    # the dialog preview has this newly delivered gift event.
+    point = find_word("gift", r"sent you a gift", "service-chat")
     screen("gift-inbox")
     adb("shell", "input", "tap", *point)
     time.sleep(3)
@@ -75,12 +78,19 @@ def check():
     screen("gift-message")
     adb("shell", "input", "tap", *point)
     time.sleep(2)
-    point = find_word("Upgrade", r"^[^a-z]*Upgrade$", "upgrade")
+    point = find_word("Upgrade", r"^[^a-z]*Upgrade(?: for Free)?$", "upgrade")
     screen("gift-details")
+    # Capture only the gift screens of this disposable, synthetic account.
+    clip = "/sdcard/ruigram-upgrade.mp4"
+    recorder = subprocess.Popen(["adb", "shell", "screenrecord", "--size", "540x1200",
+                                 "--bit-rate", "3000000", "--time-limit", "32", clip])
+    time.sleep(2)
     adb("shell", "input", "tap", *point)
     time.sleep(3)
-    point = find_word("400", r"Upgrade for.*400", "confirm-upgrade")
     find_word("Balance", r"Balance", "stars-balance")
+    # The inline star may be merged into the price by OCR. The visible
+    # button label is separate. Verify the exact debit independently below.
+    point = find_word("Upgrade", r"Upgrade for.*400", "confirm-upgrade")
     screen("gift-upgrade")
     adb("shell", "input", "tap", *point)
     for _ in range(24):
@@ -88,6 +98,8 @@ def check():
         if scalar(gifts) == "can-1" and scalar(balance) == "600":
             time.sleep(4)
             screen("gift-after")
+            if recorder.wait(timeout=36) == 0:
+                adb("pull", clip, "results/gift-upgrade.mp4")
             print("Android upgraded Energy Can #1, 1000 to 600 Stars verified in PostgreSQL")
             return
     screen("gift-not-upgraded")
