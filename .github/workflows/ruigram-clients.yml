@@ -152,7 +152,7 @@ jobs:
         with:
           github-token: ${{ github.token }}
           repository: ${{ inputs.integrated && github.repository || 'porizen9-afk/owpengram-desktop-client' }}
-          run-id: ${{ inputs.integrated && github.run_id || '50090401832' }}
+          run-id: ${{ inputs.integrated && github.run_id || '50893620795' }}
           name: RuiGram-VPS-linux-amd64
           path: server
       - name: Start fresh RuiGram for the Android client
@@ -215,8 +215,9 @@ jobs:
           fi
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx ruigram
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd ruigram -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 3072 -cores 2 -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd ruigram -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -memory 3072 -cores 2 -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator=$!
+          echo "$emulator" > "$RUNNER_TEMP/emulator.pid"
           for n in {1..120}; do
             kill -0 "$emulator" || { tail -n 25 "$RUNNER_TEMP/emulator.log"; exit 1; }
             if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then exit 0; fi
@@ -335,6 +336,15 @@ jobs:
           : > "$RUNNER_TEMP/fixture-code"
           : > "$RUNNER_TEMP/fixture-admin"
           if test -f "$RUNNER_TEMP/ruigram.pid"; then kill "$(cat "$RUNNER_TEMP/ruigram.pid")" || true; fi
+      - name: Check emulator health after a failed test
+        if: failure()
+        run: |
+          if test -f "$RUNNER_TEMP/emulator.pid"; then
+            ps -p "$(cat "$RUNNER_TEMP/emulator.pid")" -o pid,stat,rss,etime,comm || true
+            grep -Ei 'fatal|crash|aborted|out of memory|no space|segmentation fault' "$RUNNER_TEMP/emulator.log" | tail -n 10 || true
+            "$ANDROID_HOME/platform-tools/adb" get-state || true
+            df -h "$RUNNER_TEMP"
+          fi
       - name: Stop emulator
         if: always()
         run: |

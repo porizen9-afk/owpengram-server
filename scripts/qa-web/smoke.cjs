@@ -211,6 +211,8 @@ async function run() {
     await require('./sessions.cjs')(db, owner, adminKey, first, second, bot);
     step = 'gift upgrade on a separate account';
     await require('./upgrade.cjs')({ browser, readDelivery, db, give, until });
+    step = 'direct gift links in an authenticated session';
+    await require('./gift-links.cjs')(first, until);
   } finally {
     if (auth?.pid && auth.exitCode === null && !auth.signalCode) {
       const stopped = once(auth, 'exit');
