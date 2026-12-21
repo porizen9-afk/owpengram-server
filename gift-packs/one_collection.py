@@ -169,7 +169,10 @@ def main():
             saved = json.loads(lock.read_text(encoding='utf-8'))
             for group in GROUPS[:2]:
                 for variant in item[group]:
-                    variant['sha256'] = saved[group][variant['name']]
+                    digest = saved[group][variant['name']]
+                    if not re.fullmatch('[a-f0-9]{64}', digest) or variant.get('sha256', digest) != digest:
+                        raise ValueError(f'Checksum manifest conflicts with catalog for {variant["name"]}')
+                    variant['sha256'] = digest
         prepare(item, cache, args.offline)
         package = build([row], args.from_dir, {uid: item}, cache)
         if not lock.exists():

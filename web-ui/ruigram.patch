@@ -1195,3 +1195,22 @@
        const max = appConfig.stars_stargift_resale_amount_max;
  
        if(value < min) {
+--- a/src/components/appNavigationController.ts
++++ b/src/components/appNavigationController.ts
+@@ -155,6 +155,16 @@
+     const url = new URL(event.destination.url);
+ 
+     if(event.navigationType === 'push') {
++      // location.hash still refers to the previous route during navigate.
++      // Resolve a gift only once its same-document navigation has committed.
++      if(event.canIntercept && url.hash.startsWith('#/gift/')) {
++        event.intercept({
++          handler: async() => this.onHashChange?.(),
++          focusReset: 'manual',
++          scroll: 'manual'
++        });
++        return;
++      }
+       this.overrideHash(url.hash);
+       this.onHashChange?.();
+       return;

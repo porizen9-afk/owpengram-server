@@ -1,2 +1,0 @@
-//# allFunctionsCalledOnLoad
-import{Yc as e}from"./index-Cg6okA2T.js";import{t}from"./wrapDuration-C4Figmjj.js";import{t as n}from"./getFloodWaitTime-CE-DRug6.js";function r(r){let i=n(r);return i.hasWaitTime?e(`Login.Code.TooManyAttempts`,[t(i.waitTime)]):void 0}export{r as t};

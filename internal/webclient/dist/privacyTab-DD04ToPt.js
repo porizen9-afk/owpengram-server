@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{dd as e}from"./index-DUGfyhZY.js";import{Tr as t}from"./app5-B_W9KZ8K.js";var n=(n,r)=>()=>{let[i]=t();return e(()=>{i.container.classList.add(`privacy-tab`,n),r(i)}),null};export{n as t};
